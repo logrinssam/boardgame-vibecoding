@@ -397,7 +397,7 @@ const io={
         panel(el('p','',p.hand.length>1?`속도 ${J(p.spd,'을','를')} 어떤 수로 나눌까요?`:`속도 ${J(p.spd,'을','를')} 나눠요.`),c);focusIn();
       };
       const solve=i=>{
-        const d=p.hand[i],q=Math.floor(p.spd/d),r=p.spd%d,f=el('form','act'),s=el('div','sum big'),hint=el('p','hint');hint.hidden=true;hint.setAttribute('role','status');
+        const d=p.hand[i],q=Math.floor(p.spd/d),r=p.spd%d,f=el('div','act'),s=el('div','sum big'),hint=el('p','hint');hint.hidden=true;hint.setAttribute('role','status');
         const box=t=>{const l=el('label','',t),n=el('input');n.inputMode='none';n.maxLength=2;n.autocomplete='off';n.oninput=()=>n.value=n.value.replace(/\D/g,'');n.onfocus=()=>cur=n;l.append(n);return[l,n]};
         const[lq,iq]=box('몫'),[lr,ir]=box('나머지');let cur=iq;
         s.append(el('span','',`${p.spd} ÷ ${d} =`),lq,lr);
@@ -405,9 +405,9 @@ const io={
         '1234567890'.split('').forEach(n=>key(n,()=>{if(cur.value.length<2)cur.value+=n;cur.focus({preventScroll:true})}));
         key('⌫',()=>{cur.value=cur.value.slice(0,-1);cur.focus({preventScroll:true})}).setAttribute('aria-label','지우기');
         key('→',()=>{(cur===iq?ir:iq).focus({preventScroll:true})}).setAttribute('aria-label','다른 칸으로');
-        const ok=el('button','main','확인');
-        f.onsubmit=e=>{
-          e.preventDefault();
+        const ok=el('button','main','확인');ok.type='button';
+        /* 폼 제출은 AI 미리보기 화면에서 막히므로 쓰지 않는다 */
+        const check=()=>{
           if(!iq.value){iq.focus();return}
           if(!ir.value){ir.focus();return}
           const a=+iq.value,b=+ir.value;
@@ -416,6 +416,7 @@ const io={
           if(a!==q){hint.textContent=a*d>p.spd?`${d} × ${a} = ${a*d}. ${p.spd}보다 커요. 몫을 줄여 보세요.`:`${d} × ${a} = ${a*d}. ${J(d,'이','가')} 더 들어가요. 몫을 늘려 보세요.`;iq.value='';iq.focus()}
           else{hint.textContent=`몫은 맞아요. ${d} × ${q} = ${q*d}. ${p.spd}에서 ${J(q*d,'을','를')} 빼면 얼마일까요?`;ir.value='';ir.focus()}
         };
+        ok.onclick=check;f.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.tagName==='INPUT'){e.preventDefault();check()}};
         f.append(s,hint,pad,ok);
         if(p.hand.length>1){const b=btn('다른 카드 고르기',pick);b.type='button';f.append(b)}
         panel(f);iq.focus({preventScroll:true});

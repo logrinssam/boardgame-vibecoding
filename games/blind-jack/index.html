@@ -35,7 +35,7 @@ main{max-width:1240px;margin:auto;padding:0 max(3vw,16px) 32px}
 .poster{text-align:center}
 .poster svg{width:min(100%,400px);height:auto;display:block;margin:auto}
 .poster p{font-size:19px;margin-top:8px}
-form{display:grid;gap:16px;background:#fff;border:3px solid var(--ink);border-radius:22px;padding:clamp(18px,2.6vw,30px)}
+#form{display:grid;gap:16px;background:#fff;border:3px solid var(--ink);border-radius:22px;padding:clamp(18px,2.6vw,30px)}
 fieldset{border:0;margin:0;padding:0}
 legend{font-weight:700;padding:0;margin-bottom:6px}
 .row{display:flex;flex-wrap:wrap;gap:8px}
@@ -107,15 +107,15 @@ header h1{font-size:25px}.poster p{font-size:17px}
     <path d="M166 164q34 30 68 0" fill="none" stroke="#1b1816" stroke-width="8" stroke-linecap="round"/>
     <text x="200" y="266" text-anchor="middle" font-family="Do Hyeon,Malgun Gothic,sans-serif" font-size="78" fill="#1b1816">21</text></svg>
     <p>답이 숫자인 퀴즈 카드를 모아요.<br>정답의 합이 21에 가까운 팀이 이기고, 넘으면 져요.</p></div>
-  <form id="form">
+  <div id="form">
     <fieldset><legend>누가 할까요?</legend><div class="row" id="kinds"></div></fieldset>
     <fieldset><legend>팀 이름</legend><div class="teams"><input id="n0" maxlength="8" aria-label="첫째 팀 이름"><input id="n1" maxlength="8" aria-label="둘째 팀 이름"></div></fieldset>
     <fieldset id="topicbox"><legend>문제 주제</legend><div class="row" id="topics"></div></fieldset>
     <fieldset><legend>언제 끝낼까요?</legend><div class="row" id="goals"></div></fieldset>
     <fieldset><legend>정답은 언제 볼까요?</legend><div class="row" id="peeks"></div></fieldset>
     <p class="small" id="source" role="status"></p>
-    <button class="main" id="go">시작하기</button>
-  </form>
+    <button type="button" class="main" id="go">시작하기</button>
+  </div>
 </section>
 <section id="game" hidden>
   <div class="bars" id="bars"></div>
@@ -278,13 +278,16 @@ function setup(){
   if(at>=0)keep.children[at]?.focus();
 }
 let loading=false;
-$('form').onsubmit=e=>{
-  e.preventDefault();if($('go').disabled)return;
+/* 폼 제출은 AI 미리보기 화면에서 막히므로 쓰지 않는다 */
+function begin(){
+  if($('go').disabled)return;
   const names=[0,1].map(i=>$('n'+i).value.trim()||$('n'+i).placeholder);
   if(names[0]===names[1])names[1]+=' 2';
   S=create({names,cpu:opt.cpu,goal:opt.goal,peek:opt.peek},picked());
   sel=null;show();scrollTo(0,0);
-};
+}
+$('go').onclick=begin;
+$('form').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.tagName==='INPUT'){e.preventDefault();begin()}};
 function home(){S=null;ticket++;save();show();setup();scrollTo(0,0)}
 
 /* ---------- 게임 화면 ---------- */
