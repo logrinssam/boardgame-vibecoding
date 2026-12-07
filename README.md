@@ -1,6 +1,6 @@
 # 바이브코딩으로 나만의 온라인 보드게임 만들기
 
-게임 모음: https://yerin-benny.github.io/boardgame-vibecoding/
+게임 모음: https://logrinssam.github.io/boardgame-vibecoding/
 
 - `maker/`: 보드게임 공작소(프롬프트 메이커)
 - `games/`: 온라인 보드게임
