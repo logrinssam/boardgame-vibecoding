@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>셈셈 눈썰매장</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sunflower:wght@700&family=Noto+Sans+KR:wght@400;700&display=swap">
+<style>
+/* 해 질 녘 눈썰매장: 남색 하늘 아래 환하게 불 켠 코스, 옆에는 썰매 계기판 */
+:root{color-scheme:light;--night:#1d2f5c;--deep:#142144;--ice:#d5ecf8;--snow:#f7fbfe;--ink:#17213c;--sub:#4c5a7c;--lamp:#ffc83d;--red:#d93a2b;--pc:#d93a2b}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--night);color:var(--ink);font:400 17px/1.5 "Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all}
+h1,h2,h3,p,ul{margin:0}
+h1,h2,.big{font-family:"Sunflower","Malgun Gothic",sans-serif;font-weight:700;line-height:1.2}
+.wrap{max-width:1180px;margin:auto;padding:14px 16px 30px}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;color:#fff}
+h1{font-size:34px;margin-right:auto}
+h2{font-size:26px}
+button{font:700 17px/1.25 "Noto Sans KR","Malgun Gothic",sans-serif;min-height:46px;padding:8px 16px;border:0;border-radius:10px;background:#dfe8f4;color:var(--ink);cursor:pointer}
+header button{background:#34497f;color:#fff}
+button.main{background:var(--lamp);font-size:20px;min-height:54px;width:100%}
+button:disabled{cursor:default;background:#e6eaf1;color:#6b7690}
+:focus-visible{outline:4px solid #1769ff;outline-offset:2px}
+header :focus-visible{outline-color:#fff}
+.start{background:var(--snow);border-radius:18px;padding:24px;max-width:620px;margin:auto;display:grid;gap:14px}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;padding:8px 6px}
+.seg button[aria-pressed=true]{background:var(--night);color:#fff}
+.opt{display:grid;grid-template-columns:84px 1fr;gap:8px;align-items:center;margin-top:10px}
+.seat{display:grid;grid-template-columns:22px 1fr 116px;gap:10px;align-items:center;margin-bottom:8px}
+.seat i,.who i{width:22px;height:22px;border-radius:50%;background:var(--pc)}
+input{font:700 18px "Noto Sans KR","Malgun Gothic",sans-serif;width:100%;min-height:48px;border:2px solid #8fa0c2;border-radius:10px;padding:4px 12px;background:#fff;color:var(--ink)}
+summary{cursor:pointer;font-weight:700;min-height:32px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:16px;align-items:start}
+.hill{display:flex;justify-content:center}
+.hill svg{width:100%;max-width:calc((100vh - 96px)*.818);min-width:min(100%,520px);display:block}
+.hill text{font-family:"Sunflower","Malgun Gothic",sans-serif;font-weight:700}
+.pawn{transition:transform .16s linear}
+.pawn.slide{transition:transform .6s ease-in}
+.side{display:grid;gap:10px}
+.desk{background:var(--snow);border-radius:16px;border-top:10px solid var(--pc);padding:14px 16px 16px;min-height:430px;display:flex;flex-direction:column;gap:12px}
+.dash{display:grid;grid-template-columns:132px 1fr;gap:14px;align-items:center}
+.dash svg{width:100%;display:block}
+.cubes{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px;min-height:18px}
+.cubes i{width:16px;height:16px;border-radius:3px;background:#f2b705;border:1px solid #9c7500}
+.cubes i.five{background:var(--red);border-color:#8c1d12}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;font-size:14px;font-weight:700;text-align:center;color:var(--sub);list-style:none;padding:0;line-height:1.25}
+.steps li{border-top:5px solid #cfd9e8;padding-top:4px}
+.steps li.on{border-color:var(--pc);color:var(--ink)}
+.act{display:grid;gap:10px}
+.cards{display:flex;gap:12px}
+.cards button{flex:1;max-width:170px;background:#fff;border:4px solid var(--lamp);font:700 48px/1 "Sunflower","Malgun Gothic",sans-serif;min-height:112px}
+.sum{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:30px}
+.sum label{display:grid;font:700 15px/1.2 "Noto Sans KR","Malgun Gothic",sans-serif;color:var(--sub)}
+.sum input{width:78px;font:700 30px "Sunflower","Malgun Gothic",sans-serif;text-align:center;min-height:56px;color:var(--ink)}
+.sum input:focus{border-color:#1769ff;background:#eef5ff}
+.pad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.pad button{padding:0;font-size:22px}
+.pad .ok{background:var(--lamp);grid-column:span 2;font-size:18px}
+.hint{background:#fff1c9;border-radius:10px;padding:8px 12px}
+.ev{border:4px solid var(--night);border-radius:14px;padding:12px 14px;background:#fff}
+.ev b{display:block;font-size:21px;line-height:1.3}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row button{flex:1}
+.die{width:72px;height:72px}
+.die.roll{animation:r .45s}
+@keyframes r{from{transform:rotate(-260deg) scale(.6)}}
+.riders{display:grid;gap:6px}
+.who{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;background:#2b4077;color:#fff;border-radius:10px;padding:7px 12px}
+.who.on{background:#fff;color:var(--ink)}
+.who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who span{font-variant-numeric:tabular-nums;font-size:16px}
+.log{color:#dce6fb;font-size:16px;min-height:76px;list-style:none;padding:0 4px}
+.log li:first-child{color:#fff;font-weight:700}
+dialog{border:0;border-radius:18px;padding:22px;max-width:620px;width:calc(100% - 24px);max-height:88vh;overflow:auto;color:var(--ink);background:var(--snow)}
+dialog::backdrop{background:#0b1430b3}
+dialog h3{margin:14px 0 4px;font-size:18px}
+dialog ul,dialog ol{margin:0;padding-left:22px}
+dialog .main{margin-top:16px}
+#look{width:100%;margin-top:8px}
+.rank{display:grid;gap:6px;margin-top:14px}
+.rank .who{background:#e4ecf7;color:var(--ink)}
+@media(max-width:940px){.game{grid-template-columns:minmax(0,1fr)}.hill svg{max-width:640px;min-width:0}.desk{min-height:0}}
+@media(max-width:520px){.wrap{padding:10px 8px 24px}h1{flex-basis:100%;font-size:28px}header button{flex:1}.start{padding:18px 14px}.seat{grid-template-columns:22px 1fr 100px}.dash{grid-template-columns:84px 1fr}.desk{scroll-margin-bottom:8px}.desk{padding:10px 12px 14px;gap:10px}.steps{font-size:13px}.cards button{min-height:90px}}
+@media(prefers-reduced-motion:reduce){.pawn,.pawn.slide{transition:none}.die.roll{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>셈셈 눈썰매장</h1><button id="rulesBtn">규칙</button><button id="homeBtn" hidden>처음으로</button></header>
+
+<section class="start" id="start">
+  <div><h2>나눗셈으로 썰매를 밀어요</h2><p>속도를 나눈 몫만큼 달리고, 나머지만큼 큐브를 받아요. 먼저 결승점에 닿으면 이겨요.</p></div>
+  <div class="seg" id="num" role="group" aria-label="썰매 수"></div>
+  <div id="seats"></div>
+  <details><summary>더 쉽게, 더 짧게 하기</summary><div id="opts"></div></details>
+  <button class="main" id="go">썰매 출발</button>
+</section>
+
+<section class="game" id="game" hidden>
+  <div class="hill" id="hill"></div>
+  <div class="side">
+    <div class="desk" id="desk">
+      <div class="dash"><div id="dial"></div><div><h2 id="turnName"></h2><p id="cubeText"></p><div class="cubes" id="cubes"></div></div></div>
+      <ol class="steps" id="steps"><li>달리기</li><li>칸 지시</li><li>이벤트</li><li>속도</li><li>카드</li></ol>
+      <div class="act" id="act"></div>
+    </div>
+    <div class="riders" id="riders"></div>
+    <ul class="log" id="log" aria-live="polite"></ul>
+  </div>
+</section>
+</div>
+
+<dialog id="rules" aria-labelledby="rulesT">
+  <h2 id="rulesT">놀이 방법</h2>
+  <h3>내 차례에 하는 일</h3>
+  <ol>
+    <li>나눗셈 카드 한 장을 골라 내 속도를 나눠요. 몫만큼 달리고 나머지만큼 큐브를 받아요. 나머지가 0이면 큐브 대신 이벤트 카드 한 장을 바로 써요.</li>
+    <li>도착한 칸의 지시를 따라요.</li>
+    <li>큐브 7개를 내면 이벤트 카드 한 장을 써요. 큐브가 남으면 또 할 수 있어요.</li>
+    <li>큐브를 10개까지 버리고, 버린 수만큼 속도를 올려요.</li>
+    <li>나눗셈 카드를 한 장 채워요.</li>
+  </ol>
+  <h3>칸의 지시</h3>
+  <ul>
+    <li>큐브 칸은 적힌 수만큼 큐브를 받아요.</li>
+    <li>속도 칸은 적힌 수만큼 속도가 바뀌어요.</li>
+    <li>이벤트 칸은 이벤트 카드 한 장을 바로 써요.</li>
+    <li>주사위 칸은 주사위를 굴려 나온 수만큼 더 달려요.</li>
+    <li>노란 화살표는 타고 앞으로, 빨간 화살표는 타고 뒤로 가요.</li>
+  </ul>
+  <h3>꼭 알아 둘 것</h3>
+  <ul>
+    <li>한 칸에 두 명이 있을 수 없어요. 달리다 만나면 한 칸 더 가고, 뒤로 가다 만나면 한 칸 더 물러나요.</li>
+    <li>결승점에 먼저 닿은 사람이 바로 이겨요.</li>
+  </ul>
+  <h3>이 화면에서 정한 것</h3>
+  <p>공개된 설명 영상에 나오지 않아 따로 정했어요.</p>
+  <ul>
+    <li>속도는 30보다 내려가지 않고 99보다 올라가지 않아요.</li>
+    <li>결승점은 딱 맞추지 않고 넘어가도 돼요.</li>
+    <li>다른 사람 때문에 뒤로 밀려난 말은 그 칸의 지시를 따르지 않아요.</li>
+    <li>나머지가 0이면 도착한 칸의 지시를 먼저 따르고 이벤트 카드를 써요.</li>
+    <li>주사위 대결에서 비기면 다시 굴려요.</li>
+    <li>카드는 종류별로 몇 장인지 알 수 없어 고르게 섞었어요.</li>
+  </ul>
+  <button class="main" data-close>알겠어요</button>
+</dialog>
+<dialog id="result" aria-labelledby="resT"><h2 id="resT"></h2><p id="resP"></p><div class="rank" id="rank"></div><button class="main" id="again">같은 사람끼리 한 번 더</button><button id="look">닫고 코스 보기</button></dialog>
+
+<script>
+{
+/*ENGINE*/
+// 게임판: 출발 0, 결승 64
+const END=64,SHORT=24;
+const CELL={3:['cube',5],5:['spd',5],7:['ev'],11:['spd',-3],15:['cube',6],16:['ev'],22:['spd',-3],23:['dice'],26:['spd',-3],33:['cube',5],37:['spd',7],40:['dice'],41:['cube',4],48:['dice'],49:['spd',5],52:['spd',-5],54:['cube',5],56:['dice'],58:['dice'],60:['spd',-5]};
+const JUMP={4:10,13:18,20:27,30:34,38:43,47:50,9:6,19:12,35:29,51:46,55:42,59:54,62:52};
+// 이벤트 카드 17종류. 넷째 값은 장수(모두 21장)
+const EVENTS=[
+ ['pick','1칸에서 3칸까지 달려요',[1,3],2],
+ ['skip','한 사람을 골라 다음 차례를 쉬게 해요',0,1],
+ ['push','한 사람을 골라 1칸에서 3칸까지 뒤로 보내요',[1,3],2],
+ ['spd','내 속도를 10 올려요',[10,0],2],
+ ['roll','주사위를 굴려 나온 수만큼 달려요',[1,2,3,4,5,6],2],
+ ['duel','한 사람과 주사위 대결을 해요. 이기면 속도를 5 올리고 3칸에서 5칸까지 달려요',0,1],
+ ['spd','7칸을 달려요',[0,7],1],
+ ['back','한 사람이 주사위를 굴려 나온 수만큼 뒤로 가요',[1,2,3,4,5,6],1],
+ ['back','한 사람이 주사위를 굴려요. 1·2는 3칸, 3·4는 4칸, 5·6은 5칸 뒤로 가요',[3,3,4,4,5,5],1],
+ ['back','한 사람이 주사위를 굴려요. 1·2는 1칸, 3·4는 2칸, 5·6은 6칸 뒤로 가요',[1,1,2,2,6,6],1],
+ ['back','한 사람이 주사위를 굴려요. 1·2는 1칸, 3·4는 3칸, 5·6은 5칸 뒤로 가요',[1,1,3,3,5,5],1],
+ ['roll','주사위를 굴려요. 1·2는 3칸, 3·4는 4칸, 5·6은 5칸 달려요',[3,3,4,4,5,5],1],
+ ['roll','주사위를 굴려요. 1·2는 1칸, 3·4는 4칸, 5·6은 7칸 달려요',[1,1,4,4,7,7],1],
+ ['roll','주사위를 굴려요. 1·2는 1칸, 3·4는 5칸, 5·6은 6칸 달려요',[1,1,5,5,6,6],1],
+ ['all','내 속도를 7 올리고 다른 사람의 속도는 모두 2씩 내려요',0,1],
+ ['spd','내 속도를 5 올리고 2칸 달려요',[5,2],1],
+ ['spd','내 속도를 7 올리고 3칸 달려요',[7,3],1]
+];
+// 숫자 뒤의 조사: 30을, 35를
+const J=(n,a,b)=>n+('013678'.includes(String(n).slice(-1))?a:b);
+const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+function divDeck(junior){const n=junior?[2,3,4,5]:[5,6,7,8,9],d=[];while(d.length<36)d.push(n[d.length%n.length]);return shuffle(d)}
+function eventDeck(){return shuffle(EVENTS.flatMap((e,i)=>Array(e[3]).fill(i)))}
+const others=(g,p)=>g.players.filter(o=>o!==p);
+function newGame(seats,opt){
+  const g={opt,win:null,turn:rnd(seats.length),div:divDeck(opt.junior),used:[],ev:eventDeck(),players:seats.map(s=>({...s,pos:opt.short?SHORT:0,spd:opt.speed,cube:0,skip:false,hand:[]}))};
+  g.players.forEach(p=>{while(p.hand.length<opt.cards)p.hand.push(draw(g))});
+  return g;
+}
+function draw(g){if(!g.div.length)g.div=g.used.length?shuffle(g.used.splice(0)):divDeck(g.opt.junior);return g.div.pop()}
+const speed=(p,n)=>{const b=p.spd;p.spd=Math.max(30,Math.min(99,p.spd+n));return p.spd-b};
+// 한 칸에 한 명: 가던 방향으로 한 칸씩 더
+function settle(g,p,to,dir){
+  to=Math.max(0,Math.min(END,to));
+  while(to>0&&to<END&&others(g,p).some(o=>o.pos===to))to+=dir;
+  return to;
+}
+async function run(g,io,p,n,own=true){
+  const dir=n<0?-1:1,to=settle(g,p,p.pos+n,dir);
+  await io.walk(g,p,to);
+  if(p.pos===END){g.win=p;return}
+  if(own)await land(g,io,p);
+}
+async function land(g,io,p){
+  if(p.pos===0)return;
+  const at=p.pos,c=CELL[at];
+  if(JUMP[at]){
+    const dir=JUMP[at]>at?1:-1;
+    io.say(`${p.name}, ${dir>0?'노란':'빨간'} 화살표를 타고 ${dir>0?'앞으로':'뒤로'}!`);
+    await io.slide(g,p,settle(g,p,JUMP[at],dir));
+    return land(g,io,p);
+  }
+  if(!c)return;
+  if(c[0]==='cube'){p.cube+=c[1];io.say(`${p.name}, 큐브 칸에서 ${c[1]}개를 받았어요.`);return io.beat(g)}
+  if(c[0]==='spd'){const d=speed(p,c[1]);io.say(d?`${p.name}, 속도가 ${Math.abs(d)} ${d>0?'올라':'내려가'} ${J(p.spd,'이','가')} 됐어요.`:`${p.name}, 속도 ${p.spd} 그대로예요.`);return io.beat(g)}
+  if(c[0]==='dice'){const d=await io.dice(g,p,'주사위 칸이에요. 나온 수만큼 더 달려요');io.say(`${p.name}, 주사위 ${d}. ${d}칸 더 달려요.`);return run(g,io,p,d)}
+  if(c[0]==='ev')return event(g,io,p);
+}
+async function event(g,io,p){
+  if(!g.ev.length)g.ev=eventDeck();
+  const i=g.ev.pop(),[k,text,v]=EVENTS[i];
+  await io.card(g,p,text);
+  io.say(`${p.name}, 이벤트: ${text}.`);
+  if(k==='pick')return run(g,io,p,await io.count(g,p,text,v[0],v[1]));
+  if(k==='spd'){if(v[0])speed(p,v[0]);await io.beat(g);if(v[1])await run(g,io,p,v[1]);return}
+  if(k==='roll'){const d=await io.dice(g,p,text);return run(g,io,p,v[d-1])}
+  if(k==='all'){speed(p,7);others(g,p).forEach(o=>speed(o,-2));return io.beat(g)}
+  const o=await io.who(g,p,text);
+  if(k==='skip'){o.skip=true;io.say(`${o.name}, 다음 차례를 한 번 쉬어요.`);return io.beat(g)}
+  if(k==='push')return run(g,io,o,-await io.count(g,p,`${o.name}, 몇 칸 뒤로 보낼까요?`,v[0],v[1],o),false);
+  if(k==='back'){const d=await io.dice(g,o,text);io.say(`${o.name}, 주사위 ${d}. ${v[d-1]}칸 뒤로 가요.`);return run(g,io,o,-v[d-1],false)}
+  if(k==='duel'){
+    let a,b;
+    do{a=await io.dice(g,p,`${p.name}, 대결 주사위를 굴려요`);b=await io.dice(g,o,`${p.name} ${a}. 이제 ${o.name}, 주사위를 굴려요`);if(a===b)io.say(`둘 다 ${a}. 다시 굴려요.`)}while(a===b);
+    io.say(`${p.name} ${a}, ${o.name} ${b}. ${a>b?p.name+', 대결에서 이겼어요.':'아쉽게 졌어요.'}`);
+    if(a>b){speed(p,5);await run(g,io,p,await io.count(g,p,'대결에서 이겼어요. 몇 칸 달릴까요?',3,5))}else await io.beat(g);
+  }
+}
+async function turn(g,io){
+  const p=g.players[g.turn];
+  await io.begin(g,p);
+  if(p.skip){p.skip=false;io.say(`${p.name}, 이번 차례는 쉬어요.`);await io.beat(g);return}
+  io.step(0);
+  const i=await io.divide(g,p),d=p.hand.splice(i,1)[0],q=Math.floor(p.spd/d),r=p.spd%d;
+  io.say(`${p.name}, ${p.spd} ÷ ${d} = ${q}${r?' 나머지 '+r:', 나머지 없음'}. ${q}칸 달려요.`);
+  g.used.push(d);p.cube+=r;
+  io.step(0);await io.beat(g);
+  const to=settle(g,p,p.pos+q,1);await io.walk(g,p,to);
+  if(p.pos===END)g.win=p;
+  if(!g.win){io.step(1);await land(g,io,p)}
+  if(!g.win&&!r){io.say(`나머지가 0이라 이벤트 카드를 써요.`);await event(g,io,p)}
+  io.step(2);
+  while(!g.win&&p.cube>=7&&await io.buy(g,p)){p.cube-=7;await event(g,io,p)}
+  if(g.win)return;
+  io.step(3);
+  const max=Math.min(10,p.cube,99-p.spd);
+  if(max>0){const n=await io.boost(g,p,max);if(n){p.cube-=n;speed(p,n);io.say(`${p.name}, 큐브 ${n}개로 속도를 ${p.spd}까지 올렸어요.`);await io.beat(g)}}
+  io.step(4);
+  while(p.hand.length<g.opt.cards)p.hand.push(draw(g));
+}
+// 컴퓨터가 카드를 고르는 기준
+function bestCard(g,p){
+  const val=d=>{
+    const q=Math.floor(p.spd/d),r=p.spd%d;let to=settle(g,p,p.pos+q,1);
+    if(to===END)return 999;
+    let s=r*.4+(r?0:4);
+    if(JUMP[to])to=JUMP[to];
+    const c=CELL[to]||[];
+    s+=c[0]==='cube'?c[1]*.4:c[0]==='spd'?c[1]*.6:c[0]==='dice'?3.5:c[0]==='ev'?3.5:0;
+    return to-p.pos+s;
+  };
+  return p.hand.reduce((b,d,i)=>val(d)>val(p.hand[b])?i:b,0);
+}
+const bot={
+  divide:(g,p)=>bestCard(g,p),
+  buy:(g,p)=>p.pos>=32||p.cube>=14,
+  boost:(g,p,max)=>max,
+  count:(g,p,lo,hi,o)=>o?hi:[...Array(hi-lo+1)].map((_,i)=>lo+i).reduce((b,n)=>{const v=x=>{const t=p.pos+x;return (JUMP[t]||t)+(CELL[t]?(CELL[t][0]==='spd'?CELL[t][1]*.5:2):0)};return v(n)>=v(b)?n:b},lo),
+  who:(g,p)=>others(g,p).reduce((a,b)=>b.pos>a.pos?b:a)
+};
+/*/ENGINE*/
+
+const $=id=>document.getElementById(id),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const COLORS=[['빨강','#d93a2b'],['파랑','#1f62d6'],['초록','#1d8a4b'],['보라','#7b3fb5']];
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let G=null,stop=null; // stop: 처음으로 돌아갈 때 진행 중인 차례를 끊음
+
+/* 게임판 그리기 */
+const R=59,X0=106,X1=694,Y0=74,L=X1-X0,ARC=Math.PI*R,U=(L+ARC)/8.2,FIRST=7.5*U-ARC/2;
+function at(c){ // 칸 번호 → 좌표와 방향
+  let s=c*U,x,y,a;
+  if(s<=FIRST)return[X1-FIRST+s,Y0,0];
+  s-=FIRST;const k=Math.min(6,Math.floor(s/(L+ARC))),m=s-k*(L+ARC),right=k%2===0,y0=Y0+k*2*R;
+  if(m<ARC){const t=m/R;x=right?X1+R*Math.sin(t):X0-R*Math.sin(t);y=y0+R-R*Math.cos(t);a=right?t:Math.PI-t}
+  else{const d=m-ARC;x=right?X1-d:X0+d;y=y0+2*R;a=right?Math.PI:0}
+  return[x,y,a];
+}
+const trail=(a,b,n=12)=>{const p=[];for(let i=0;i<=(b-a)*n;i++){const q=at(a+i/n);p.push(q[0].toFixed(1)+' '+q[1].toFixed(1))}return'M'+p.join('L')};
+function drawHill(){
+  const rope=['#ffc83d','#ef5b4c','#a678e0','#7fc24a','#42a5c9','#f28a3a','#5f86ea','#ef5b4c'];
+  let s='<svg viewBox="0 0 800 978" role="img" aria-label="출발점에서 결승점까지 예순네 칸으로 이어진 눈썰매 코스"><rect width="800" height="978" rx="22" fill="#eef6fb"/>';
+  const tree=(x,y,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})"><path d="M0-30L15-4H6L19 18H-19L-6-4H-15Z" fill="#2c6b58"/><path d="M0-30L8-16 2-19-3-14-8-17ZM-19 18l8-13 5 5 6-5 6 6 5-6 8 13Z" fill="#fff"/></g>`;
+  [[30,170],[58,210,.8],[772,290],[742,330,.8],[28,415],[60,442,.8],[772,525],[742,565,.8],[28,650],[60,680,.8],[772,762],[742,800,.8]].forEach(t=>s+=tree(...t));
+  s+=`<path d="${trail(.5,END+.5)}" fill="none" stroke="#b7cbdc" stroke-width="86" transform="translate(0 7)"/>`;
+  for(let k=0;k<8;k++){const a=k?7.5+8.2*(k-1):.5,b=k<7?7.5+8.2*k:END+.5;s+=`<path d="${trail(a,Math.min(b+.05,END+.5),20)}" fill="none" stroke="${rope[k]}" stroke-width="86"/>`}
+  s+=`<path d="${trail(.5,END-.5)}" fill="none" stroke="#d5ecf8" stroke-width="74"/>`;
+  for(let i=1;i<END;i++){
+    if(i===55||i===62||i===SHORT)s+=`<path d="${trail(i-.5,i+.5,20)}" fill="none" stroke="${i===SHORT?'#ffe08a':'#ffd0b0'}" stroke-width="74"/>`;
+    const[x,y,a]=at(i+.5),nx=-Math.sin(a)*37,ny=Math.cos(a)*37;s+=`<path d="M${x-nx} ${y-ny}L${x+nx} ${y+ny}" stroke="#6f9dbb" stroke-width="2.5"/>`;
+  }
+  // 출발과 결승
+  const[sx,sy]=at(0);s+=`<rect x="${sx-50}" y="${sy-43}" width="97" height="86" rx="10" fill="#1d2f5c"/><text x="${sx-2}" y="${sy-22}" fill="#ffc83d" font-size="22" text-anchor="middle">출발</text>`;
+  const[fx,fy]=at(END);for(let i=0;i<6;i++)for(let j=0;j<5;j++)s+=`<rect x="${fx-48+i*16}" y="${fy-43+j*17.2}" width="16" height="17.2" fill="${(i+j)%2?'#17213c':'#fff'}"/>`;
+  s+=`<rect x="${fx-42}" y="${fy-19}" width="84" height="38" rx="8" fill="#d93a2b"/><text x="${fx}" y="${fy+10}" fill="#fff" font-size="27" text-anchor="middle">결승</text>`;
+  // 화살표
+  for(const k in JUMP){
+    const a=+k,b=JUMP[a],f=b>a,p=at(a),q=at(b),dx=q[0]-p[0],dy=q[1]-p[1],n=Math.hypot(dx,dy),ux=dx/n,uy=dy/n;
+    const x1=p[0]+ux*24,y1=p[1]+uy*24,far=CELL[b]?48:34,x2=q[0]-ux*far,y2=q[1]-uy*far,bx=(x1+x2)/2-uy*10,by=(y1+y2)/2+ux*10,c=f?'#ffb400':'#e0402f',e=f?'#8a5a00':'#7d1409';
+    const h=Math.atan2(y2-by,x2-bx),P=(r,t)=>`${(x2+r*Math.cos(h+t)).toFixed(1)} ${(y2+r*Math.sin(h+t)).toFixed(1)}`;
+    const line=`M${x1} ${y1}Q${bx} ${by} ${x2} ${y2}`,head=`M${P(17,0)}L${P(18,2.1)}L${P(18,-2.1)}Z`;
+    s+=`<path d="${line}" fill="none" stroke="${e}" stroke-width="19" stroke-linecap="round"/><path d="${head}" fill="${c}" stroke="${e}" stroke-width="7" stroke-linejoin="round"/><path d="${line}" fill="none" stroke="${c}" stroke-width="14" stroke-linecap="round"/><path d="${head}" fill="${c}"/>`;
+  }
+  // 칸 내용
+  for(let i=1;i<END;i++){
+    const[x,y]=at(i),c=CELL[i],[tx,ty,ta]=at(i-.33),flat=Math.abs(Math.cos(ta))>.97,out=tx>400?-1:1; // 번호는 칸 앞쪽 바깥 구석에
+    s+=`<text x="${flat?tx:tx-out*Math.sin(ta)*24}" y="${(flat?ty-22:ty+out*Math.cos(ta)*24)+5}" font-size="16" fill="#33597a" text-anchor="middle">${i}</text>`;
+    if(!c)continue;
+    if(c[0]==='cube')s+=`<rect x="${x-31}" y="${y-10}" width="24" height="24" rx="4" fill="#f2b705" stroke="#8a6700" stroke-width="2.5"/><text x="${x+14}" y="${y+14}" font-size="33" fill="#6b4c00" text-anchor="middle">${c[1]}</text>`;
+    if(c[0]==='spd'){const f=c[1]>0?'#1650b8':'#b3261a';s+=`<text x="${x}" y="${y-8}" font-size="18" fill="${f}" text-anchor="middle">속도</text><text x="${x}" y="${y+23}" font-size="32" fill="${f}" text-anchor="middle">${c[1]>0?'+':'−'}${Math.abs(c[1])}</text>`}
+    if(c[0]==='ev')s+=`<rect x="${x-19}" y="${y-25}" width="38" height="50" rx="6" fill="#1d2f5c" stroke="#ffc83d" stroke-width="4"/><text x="${x}" y="${y+13}" font-size="34" fill="#ffc83d" text-anchor="middle">!</text>`;
+    if(c[0]==='dice')s+=`<rect x="${x-20}" y="${y-20}" width="40" height="40" rx="9" fill="#fff" stroke="#33415f" stroke-width="3"/>`+[[-10,-10],[10,-10],[0,0],[-10,10],[10,10]].map(d=>`<circle cx="${x+d[0]}" cy="${y+d[1]}" r="4" fill="#d93a2b"/>`).join('');
+  }
+  s+='<g id="pawns"></g></svg>';$('hill').innerHTML=s;
+  $('pawns').innerHTML=G.players.map((p,i)=>`<g class="pawn" id="pw${i}"><ellipse cx="0" cy="19" rx="27" ry="6" fill="#17213c44"/><path d="M-27 9H18Q28 9 28-2" fill="none" stroke="#17213c" stroke-width="12" stroke-linecap="round"/><path d="M-27 9H18Q28 9 28-2" fill="none" stroke="${p.color}" stroke-width="7" stroke-linecap="round"/><path d="M-13 6Q-15-14 0-14T13 6Z" fill="${p.color}" stroke="#17213c" stroke-width="3"/><circle cx="0" cy="-21" r="12" fill="#ffe2c4" stroke="#17213c" stroke-width="3"/><path d="M-13-23Q-11-38 1-38T13-23Z" fill="${p.color}" stroke="#17213c" stroke-width="3"/><circle cx="0" cy="-38" r="5" fill="#fff" stroke="#17213c" stroke-width="2"/></g>`).join('');
+  placeAll();
+}
+function place(p,slide){
+  const i=G.players.indexOf(p),same=G.players.filter(o=>o.pos===p.pos),j=same.indexOf(p),e=$('pw'+i);
+  const[x,y]=at(p.pos),many=same.length>2,k=many?.5:same.length>1?.7:.9,dx=same.length>1?(j%2?21:-23):0,dy=many?(j<2?4:30):same.length>1?20:10;
+  e.classList.toggle('slide',!!slide);
+  e.style.transform=`translate(${x+dx}px,${y+dy}px) scale(${k})`;
+}
+const placeAll=()=>G.players.forEach(p=>place(p));
+
+/* 계기판 */
+function dial(v){
+  const A=n=>(-210+240*(n-30)/69)*Math.PI/180,pt=(n,r)=>`${(80+r*Math.cos(A(n))).toFixed(1)} ${(78+r*Math.sin(A(n))).toFixed(1)}`;
+  let s='<svg viewBox="0 0 160 138" role="img" aria-label="속도 '+v+'"><circle cx="80" cy="78" r="58" fill="#17213c"/>';
+  for(let n=30;n<100;n+=10)s+=`<path d="M${pt(n,46)}L${pt(n,55)}" stroke="#fff" stroke-width="3"/>`;
+  return s+`<path d="M${pt(30,66)}A66 66 0 1 1 ${pt(99,66)}" fill="none" stroke="#c9d5e6" stroke-width="10"/>`+(v>30?`<path d="M${pt(30,66)}A66 66 0 ${(v-30)/69*240>180?1:0} 1 ${pt(v,66)}" fill="none" stroke="var(--pc)" stroke-width="10"/>`:'')+`<text x="80" y="90" font-size="46" fill="#ffc83d" text-anchor="middle" font-weight="700" font-family="Sunflower,Malgun Gothic,sans-serif">${v}</text><text x="80" y="114" font-size="15" fill="#fff" text-anchor="middle">속도</text></svg>`;
+}
+function dash(){
+  const p=G.players[G.turn];
+  $('desk').style.setProperty('--pc',p.color);
+  $('turnName').textContent=p.name+' 차례';
+  $('dial').innerHTML=dial(p.spd);
+  $('cubeText').textContent='큐브 '+p.cube+'개';
+  $('cubes').replaceChildren(...Array.from({length:Math.floor(p.cube/5)},()=>el('i','five')),...Array.from({length:p.cube%5},()=>el('i')));
+  $('riders').replaceChildren(...G.players.map(riderRow));
+}
+function riderRow(p){
+  const d=el('div','who'+(p===G.players[G.turn]?' on':''));d.style.setProperty('--pc',p.color);
+  d.append(el('i'),el('b','',p.name+(p.skip?' (다음에 쉼)':'')),el('span','',`${p.pos===END?'결승':p.pos?p.pos+'칸':'출발'} · 속도 ${p.spd} · 큐브 ${p.cube}`));return d;
+}
+function say(t){$('log').prepend(el('li','',t));while($('log').children.length>3)$('log').lastChild.remove()}
+
+/* 진행: 사람은 버튼으로, 컴퓨터는 잠깐 쉬고 스스로 */
+const guard=p=>Promise.race([p,new Promise((_,no)=>G.halt.push(no))]);
+const wait=ms=>guard(new Promise(r=>setTimeout(r,ms)));
+const ask=f=>guard(new Promise(r=>f(v=>r(v)))).then(v=>{$('act').replaceChildren();return v});
+const btn=(t,f,c)=>{const b=el('button',c,t);b.onclick=f;return b};
+// 좁은 화면: 고를 때는 계기판까지, 달릴 때는 썰매가 있는 곳으로
+const narrow=matchMedia('(max-width:940px)'),look=(e,block)=>{if(narrow.matches)e.scrollIntoView({block,behavior:calm?'auto':'smooth'})};
+const panel=(...n)=>{$('act').replaceChildren(...n);if(n.length&&!G.players[G.turn].bot)look($('desk'),'end')};
+const focusIn=()=>$('act').querySelector('button,input')?.focus({preventScroll:true});
+function evBox(text){const d=el('div','ev');d.append(el('span','','이벤트 카드'),el('b','',text));return d}
+const PIP={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const dieSvg=n=>`<svg class="die roll" viewBox="0 0 60 60" role="img" aria-label="주사위 ${n}"><rect x="2" y="2" width="56" height="56" rx="13" fill="#fff" stroke="#17213c" stroke-width="3"/>${PIP[n].map(i=>`<circle cx="${15+i%3*15}" cy="${15+Math.floor(i/3)*15}" r="5" fill="#d93a2b"/>`).join('')}</svg>`;
+
+const io={
+  say,step(n){[...$('steps').children].forEach((e,i)=>{e.classList.toggle('on',i===n);i===n?e.setAttribute('aria-current','step'):e.removeAttribute('aria-current')})},
+  async beat(){dash();await wait(700)},
+  async begin(g,p){dash();placeAll();io.step(0);panel();await wait(p.bot?500:150)},
+  async walk(g,p,to){
+    const d=to<p.pos?-1:1;look($('pw'+g.players.indexOf(p)),'center');
+    while(p.pos!==to){p.pos+=d;place(p);await wait(calm?60:190)}
+    placeAll();dash();await wait(250);
+  },
+  async slide(g,p,to){await wait(350);p.pos=to;place(p,true);await wait(750);placeAll();dash()},
+  async divide(g,p){
+    if(p.bot){const i=bot.divide(g,p);panel(el('p','',`${p.name}, 카드를 고르는 중이에요.`));await wait(900);panel();return i}
+    return ask(done=>{
+      const pick=()=>{
+        const c=el('div','cards');
+        p.hand.forEach((d,i)=>{const b=btn('÷'+d,()=>solve(i));b.setAttribute('aria-label',`${d}로 나누기`);c.append(b)});
+        panel(el('p','',p.hand.length>1?`속도 ${J(p.spd,'을','를')} 어떤 수로 나눌까요?`:`속도 ${J(p.spd,'을','를')} 나눠요.`),c);focusIn();
+      };
+      const solve=i=>{
+        const d=p.hand[i],q=Math.floor(p.spd/d),r=p.spd%d,f=el('form','act'),s=el('div','sum big'),hint=el('p','hint');hint.hidden=true;hint.setAttribute('role','status');
+        const box=t=>{const l=el('label','',t),n=el('input');n.inputMode='none';n.maxLength=2;n.autocomplete='off';n.oninput=()=>n.value=n.value.replace(/\D/g,'');n.onfocus=()=>cur=n;l.append(n);return[l,n]};
+        const[lq,iq]=box('몫'),[lr,ir]=box('나머지');let cur=iq;
+        s.append(el('span','',`${p.spd} ÷ ${d} =`),lq,lr);
+        const pad=el('div','pad'),key=(t,fn,c)=>{const b=btn(t,fn,c);b.type='button';b.onmousedown=e=>e.preventDefault();pad.append(b);return b};
+        '1234567890'.split('').forEach(n=>key(n,()=>{if(cur.value.length<2)cur.value+=n;cur.focus({preventScroll:true})}));
+        key('⌫',()=>{cur.value=cur.value.slice(0,-1);cur.focus({preventScroll:true})}).setAttribute('aria-label','지우기');
+        key('→',()=>{(cur===iq?ir:iq).focus({preventScroll:true})}).setAttribute('aria-label','다른 칸으로');
+        const ok=el('button','main','확인');
+        f.onsubmit=e=>{
+          e.preventDefault();
+          if(!iq.value){iq.focus();return}
+          if(!ir.value){ir.focus();return}
+          const a=+iq.value,b=+ir.value;
+          if(a===q&&b===r)return done(i);
+          hint.hidden=false;
+          if(a!==q){hint.textContent=a*d>p.spd?`${d} × ${a} = ${a*d}. ${p.spd}보다 커요. 몫을 줄여 보세요.`:`${d} × ${a} = ${a*d}. ${J(d,'이','가')} 더 들어가요. 몫을 늘려 보세요.`;iq.value='';iq.focus()}
+          else{hint.textContent=`몫은 맞아요. ${d} × ${q} = ${q*d}. ${p.spd}에서 ${J(q*d,'을','를')} 빼면 얼마일까요?`;ir.value='';ir.focus()}
+        };
+        f.append(s,hint,pad,ok);
+        if(p.hand.length>1){const b=btn('다른 카드 고르기',pick);b.type='button';f.append(b)}
+        panel(f);iq.focus({preventScroll:true});
+      };
+      pick();
+    });
+  },
+  async card(g,p,text){
+    panel(evBox(text));
+    if(p.bot)return wait(1500);
+    await ask(done=>{panel(evBox(text),btn('카드 쓰기',()=>done(),'main'));focusIn()});
+  },
+  async dice(g,p,text){
+    const n=1+rnd(6);
+    if(p.bot){panel(el('p','',text));await wait(600)}
+    else await ask(done=>{panel(el('p','',text),btn(`${p.name}, 주사위 굴리기`,()=>done(),'main'));focusIn()});
+    const d=el('div');d.innerHTML=dieSvg(n);panel(d);await wait(1100);panel();return n;
+  },
+  async count(g,p,text,lo,hi,o){
+    if(p.bot){await wait(500);return bot.count(g,p,lo,hi,o)}
+    return ask(done=>{const r=el('div','row');for(let n=lo;n<=hi;n++)r.append(btn(n+'칸',()=>done(n)));panel(el('p','',text),r);focusIn()});
+  },
+  async who(g,p,text){
+    const os=others(g,p);
+    if(os.length===1)return os[0];
+    if(p.bot){await wait(500);return bot.who(g,p)}
+    return ask(done=>{const r=el('div','row');os.forEach(o=>r.append(btn(`${o.name} (${o.pos?o.pos+'칸':'출발'})`,()=>done(o))));panel(el('p','','누구에게 쓸까요?'),r);focusIn()});
+  },
+  async buy(g,p){
+    if(p.bot)return bot.buy(g,p);
+    return ask(done=>{panel(el('p','',`큐브가 ${p.cube}개 있어요. 7개를 내고 이벤트 카드를 쓸까요?`),btn('큐브 7개로 이벤트 카드 쓰기',()=>done(true),'main'),btn('쓰지 않기',()=>done(false)));focusIn()});
+  },
+  async boost(g,p,max){
+    if(p.bot)return bot.boost(g,p,max);
+    return ask(done=>{
+      let n=max;const t=el('p','big'),r=el('div','row'),ok=btn('',()=>done(n),'main');t.style.fontSize='22px';t.setAttribute('aria-live','polite');
+      const show=()=>{t.textContent=`속도 ${p.spd} → ${p.spd+n}`;ok.textContent=n?`큐브 ${n}개 버리고 속도 올리기`:'올리지 않고 차례 마치기';less.disabled=n===0;more.disabled=n===max};
+      const less=btn('− 한 개 덜',()=>{n--;show()}),more=btn('+ 한 개 더',()=>{n++;show()});r.append(less,more);
+      panel(el('p','','큐브를 버린 수만큼 속도가 올라요. 한 차례에 10개까지예요.'),t,r,ok);show();ok.focus({preventScroll:true});
+    });
+  }
+};
+async function play(){
+  const g=G;
+  try{
+    while(!g.win){await turn(g,io);if(!g.win)g.turn=(g.turn+1)%g.players.length}
+    dash();finish(g);
+  }catch(e){if(e!=='quit')throw e}
+}
+function finish(g){
+  panel(btn('결과 다시 보기',()=>$('result').showModal()));
+  say(`${g.win.name}, 결승점 도착!`);
+  $('resT').textContent=g.win.name+' 승리!';$('resP').textContent='가장 먼저 결승점에 도착했어요.';
+  $('rank').replaceChildren(...[...g.players].sort((a,b)=>b.pos-a.pos).map(riderRow));
+  $('result').showModal();
+}
+
+/* 시작 화면 */
+const set={n:2,seats:COLORS.map((c,i)=>({name:c[0],bot:i>0})),opt:{cards:2,junior:false,short:false,speed:30}};
+const OPTS=[['카드','cards',[[2,'2장에서 고르기'],[1,'1장만 쓰기']]],['나누는 수','junior',[[false,'5~9'],[true,'2~5 (쉬움)']]],['출발 위치','short',[[false,'처음부터'],[true,'24번 칸부터']]],['시작 속도','speed',[[30,'30'],[40,'40'],[50,'50']]]];
+const press=(b,on)=>(b.setAttribute('aria-pressed',on),b);
+function setup(){
+  $('num').replaceChildren(...[2,3,4].map(n=>press(btn(`썰매 ${n}대`,()=>{set.n=n;setup()}),n===set.n)));
+  $('seats').replaceChildren(...set.seats.slice(0,set.n).map((s,i)=>{
+    const d=el('div','seat'),n=el('input');d.style.setProperty('--pc',COLORS[i][1]);n.value=s.name;n.maxLength=8;n.setAttribute('aria-label',COLORS[i][0]+' 썰매 이름');n.oninput=()=>s.name=n.value;
+    d.append(el('i'),n,btn(s.bot?'컴퓨터':'사람',()=>{s.bot=!s.bot;setup();$('seats').children[i].querySelector('button').focus()}));d.lastChild.setAttribute('aria-label',`${COLORS[i][0]} 썰매: ${s.bot?'컴퓨터':'사람'}. 누르면 바뀌어요`);return d;
+  }));
+  $('opts').replaceChildren(...OPTS.map(([t,k,v])=>{const d=el('div','opt'),r=el('div','seg');v.forEach(([x,l])=>r.append(press(btn(l,()=>{set.opt[k]=x;setup()}),set.opt[k]===x)));d.append(el('b','',t),r);return d}));
+}
+function begin(){
+  G=newGame(set.seats.slice(0,set.n).map((s,i)=>({name:s.name.trim()||COLORS[i][0],bot:s.bot,color:COLORS[i][1]})),{...set.opt});
+  G.halt=[];
+  $('start').hidden=true;$('game').hidden=false;$('homeBtn').hidden=false;$('log').replaceChildren();
+  drawHill();say(`${G.players[G.turn].name}부터 시작해요.`);scrollTo(0,0);play();
+}
+function quit(){G?.halt.forEach(f=>f('quit'));G=null;$('game').hidden=true;$('homeBtn').hidden=true;$('start').hidden=false}
+$('go').onclick=begin;
+$('homeBtn').onclick=quit;
+$('rulesBtn').onclick=()=>$('rules').showModal();
+$('rules').querySelector('[data-close]').onclick=()=>$('rules').close();
+$('look').onclick=()=>$('result').close();
+$('again').onclick=()=>{$('result').close();quit();begin()};
+setup();
+}
+</script>
+</body>
+</html>

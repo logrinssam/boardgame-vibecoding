@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>하노이의 탑</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap">
+<style>
+/* VOICE 손으로 만지는 나무 장난감
+   IDEA 거실 바닥에 놓인 링 쌓기 나무 교구
+   PICTURE 나무 받침 위의 기둥 세 개와 색 링, 화면의 절반
+   COLOUR 라일락 벽, 단풍나무 받침, 선명한 링
+   TYPE Jua + Noto Sans KR
+   LAYOUT 제목과 횟수, 놀이판, 버튼. 휴대폰도 한 화면에 들어온다 */
+:root{color-scheme:light;--bg:#cbb5ff;--ink:#2a1b4d;--wood:#e9b872;--dark:#b97c3a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 'Noto Sans KR','Malgun Gothic',sans-serif;overflow-x:clip;word-break:keep-all}
+main{max-width:1080px;margin:auto;padding:16px max(3vw,16px) 28px;display:grid;gap:14px}
+h1,h2,button,.count b{font-family:Jua,'Malgun Gothic',sans-serif;font-weight:400;line-height:1.15}
+h1,h2,p{margin:0}
+h1{font-size:clamp(30px,4.4vw,44px)}
+.top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+.count{display:flex;gap:22px;text-align:right;font-size:15px}
+.count b{display:block;font-size:34px}
+button{font-size:20px;min-height:50px;padding:8px 18px;border:0;border-radius:14px;background:#fff;color:inherit;cursor:pointer;box-shadow:0 4px 0 #9a80dc}
+button:hover:not(:disabled){background:#f4efff}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+button[aria-pressed=true],.main{background:var(--ink);color:#fff;box-shadow:0 4px 0 #120930}
+button[aria-pressed=true]:hover:not(:disabled),.main:hover:not(:disabled){background:#42307a}
+.board{position:relative;height:min(56vh,470px);min-height:290px;border-radius:26px;background:linear-gradient(#e6dbff 0 80%,#a78ae6 80%);overflow:hidden;user-select:none;-webkit-user-select:none}
+.base{position:absolute;left:3%;right:3%;bottom:9%;height:34px;border-radius:12px;background:linear-gradient(var(--wood) 60%,var(--dark) 60%);box-shadow:0 12px 0 #8f70d3}
+.peg{position:absolute;top:0;bottom:0;width:33.34%;min-height:0;padding:0;border-radius:0;background:none;box-shadow:none;touch-action:none}
+.peg:hover:not(:disabled),.peg.over{background:#ffffff4d}
+.peg:disabled{opacity:1}
+.peg:focus-visible{outline-offset:-6px}
+.peg i{position:absolute;left:50%;bottom:calc(9% + 30px);width:18px;height:calc(var(--n)*var(--h) + 34px);margin-left:-9px;border-radius:10px 10px 0 0;background:linear-gradient(90deg,#f3cb8e,var(--wood) 45%,var(--dark))}
+.peg span{position:absolute;left:0;right:0;bottom:1.5%;font-size:17px;color:#fff;text-shadow:0 1px 2px #3b2575}
+.ring{position:absolute;height:calc(var(--h) - 3px);margin-left:calc(var(--w)/-2);width:var(--w);border-radius:99px;background:var(--c);box-shadow:inset 0 -8px 0 #0003,inset 0 5px 0 #ffffff70;pointer-events:none;transition:left .22s,bottom .22s;display:grid;place-items:center;color:#fff;font:700 17px/1 'Noto Sans KR','Malgun Gothic',sans-serif;text-shadow:0 1px 2px #0009}
+.ring.drag{transition:none;z-index:3}
+.ring.no{animation:no .35s}
+@keyframes no{25%{translate:-9px}75%{translate:9px}}
+.say{min-height:60px;background:#fff;border-radius:16px;padding:12px 18px;font-size:19px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;justify-content:space-between}
+.say.win{background:#ffd84a}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tools{justify-content:space-between}
+.num button{min-width:50px;padding:8px 0}
+dialog{border:0;border-radius:22px;padding:24px;width:min(540px,calc(100vw - 32px));color:inherit}
+dialog::backdrop{background:#2a1b4da8}
+dialog ul{padding-left:1.2em;margin:10px 0 16px}
+@media(max-width:600px){.board{height:44vh}.say{font-size:17px;padding:10px 14px}.count b{font-size:27px}.count{gap:16px}button{font-size:18px;padding:8px 14px}.num button{min-width:46px}.num,.row{gap:8px}main{gap:11px;padding-top:12px}}
+@media(prefers-reduced-motion:reduce){.ring{transition:none}.ring.no{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><h1>하노이의 탑</h1><div class="count"><span>옮긴 횟수<b id="moves">0</b></span><span>가장 적은 횟수<b id="min"></b></span><span>내 최고 기록<b id="best"></b></span></div></div>
+<div class="board" id="board"><div class="base"></div></div>
+<div class="say" id="say"><span id="msg" role="status"></span><span class="row" id="after" hidden><button type="button" id="again" class="main">다시 하기</button><button type="button" id="more">링 하나 더</button></span></div>
+<div class="row tools"><div class="row num" role="group" aria-label="링 개수"><span>링 개수</span><span class="row" id="sizes"></span></div>
+<div class="row"><button type="button" id="undo">되돌리기</button><button type="button" id="hint">힌트</button><button type="button" id="auto">풀이 보기</button><button type="button" id="reset">처음부터</button><button type="button" id="help">규칙</button></div></div>
+</main>
+<dialog id="rules" aria-labelledby="rt"><h2 id="rt">규칙</h2>
+<ul><li>왼쪽 기둥의 링을 모두 오른쪽 기둥으로 옮겨요.</li><li>한 번에 맨 위의 링 하나만 옮길 수 있어요.</li><li>큰 링은 작은 링 위에 올릴 수 없어요.</li><li>링을 끌어서 옮기거나, 기둥을 누른 다음 옮길 기둥을 눌러요.</li></ul>
+<p>링이 하나 늘면 가장 적은 횟수는 두 배보다 하나 많아져요. 링 3개는 7번, 4개는 15번, 5개는 31번이에요.</p><br>
+<button type="button" class="main" id="close">닫기</button></dialog>
+<script>
+{
+/*ENGINE*/
+/* at[k]는 k번 링이 있는 기둥. 0번이 가장 작은 링이다 */
+const fresh=n=>({n,at:Array(n).fill(0),log:[],helped:false});
+const top=(s,p)=>s.at.indexOf(p);
+const can=(s,a,b)=>a!==b&&top(s,a)>=0&&(top(s,b)<0||top(s,a)<top(s,b));
+const done=s=>s.at.every(p=>p===2);
+function move(s,a,b){if(done(s)||!can(s,a,b))return false;s.at[top(s,a)]=b;s.log.push([a,b]);return true}
+function undo(s){const m=s.log.pop();if(m)s.at[top(s,m[1])]=m[0];return !!m}
+/* 큰 링부터 보며 지금 옮겨야 할 링을 찾는다. 남은 가장 적은 횟수도 함께 센다 */
+function next(s){
+  let goal=2,m=null,left=0;
+  for(let k=s.n-1;k>=0;k--)if(s.at[k]!==goal){m=[s.at[k],goal];left+=2**k;goal=3-s.at[k]-goal}
+  return {m,left};
+}
+/*/ENGINE*/
+const $=id=>document.getElementById(id),NAME=['왼쪽','가운데','오른쪽'];
+const COL=['#e8364f','#f08a00','#159a5b','#1667d9','#8a35c9','#c72c86','#0b8794'];
+const read=(box,k)=>{try{return JSON.parse(window[box].getItem(k))}catch(e){return null}},write=(box,k,v)=>{try{window[box].setItem(k,JSON.stringify(v))}catch(e){}};
+let S=fresh(5),sel=null,best=read('localStorage','hanoi-best')||{},timer=0,press=null;
+{const o=read('sessionStorage','hanoi-now');if(o&&o.n>=3&&o.n<=7&&Array.isArray(o.at)&&o.at.length===o.n&&Array.isArray(o.log))S=o}
+const board=$('board');
+const pegs=[0,1,2].map(i=>{const b=document.createElement('button');b.type='button';b.className='peg';b.style.left=i*33.33+'%';b.append(document.createElement('i'),document.createElement('span'));b.lastChild.textContent=i===2?'도착':i?'':'출발';board.append(b);return b});
+let rings=[];
+function build(){
+  rings.forEach(r=>r.remove());
+  rings=S.at.map((_,k)=>{const r=document.createElement('div');r.className='ring';r.textContent=k+1;r.style.setProperty('--c',COL[k]);r.style.setProperty('--w',(11+(k+1)*19/S.n)+'%');board.append(r);return r});
+}
+function draw(text){
+  const H=board.clientHeight,h=Math.min(46,(H*.91-34-34-64)/S.n);
+  board.style.setProperty('--h',h+'px');board.style.setProperty('--n',S.n);
+  const up=sel===null?-1:top(S,sel);
+  for(let p=0;p<3;p++){
+    const list=S.at.map((q,k)=>q===p?k:-1).filter(k=>k>=0).reverse();
+    list.forEach((k,i)=>{const r=rings[k];r.style.left=(p*2+1)/6*100+'%';r.style.bottom=k===up?H-h-10+'px':H*.09+33+i*h+'px'});
+    pegs[p].disabled=done(S);pegs[p].setAttribute('aria-label',`${NAME[p]} 기둥, 링 ${list.length}개${list.length?`, 맨 위는 ${list.at(-1)+1}번`:''}${p===sel?', 들고 있음':''}`);
+  }
+  const min=2**S.n-1,win=done(S);
+  $('moves').textContent=S.log.length;$('min').textContent=min;$('best').textContent=best[S.n]||'없음';
+  $('undo').disabled=!S.log.length||win||!!timer;$('hint').disabled=win||!!timer;$('auto').disabled=win;$('auto').textContent=timer?'멈추기':'풀이 보기';
+  $('after').hidden=!win;$('more').hidden=S.n>=7;$('say').classList.toggle('win',win);
+  $('msg').textContent=win?(S.helped?`${S.log.length}번에 끝났어요. 이제 도움 없이 해 보세요.`:S.log.length===min?`${min}번 만에 완성! 더 줄일 수 없는 완벽한 기록이에요.`:`${S.log.length}번 만에 완성! ${S.log.length-min}번 더 줄일 수 있어요.`):text||(sel!==null?'옮길 기둥을 고르세요.':S.log.length?'링을 모두 오른쪽 기둥으로 옮겨요.':'링을 모두 오른쪽 기둥으로 옮겨요. 큰 링은 작은 링 위에 올릴 수 없어요.');
+  for(const b of $('sizes').children)b.setAttribute('aria-pressed',+b.textContent===S.n);
+  write('sessionStorage','hanoi-now',S);
+}
+function step(a,b){
+  const ok=move(S,a,b);
+  if(ok&&done(S)){stop();if(!S.helped&&!(best[S.n]<=S.log.length)){best[S.n]=S.log.length;write('localStorage','hanoi-best',best)}}
+  return ok;
+}
+function put(b){
+  const a=sel;sel=null;
+  if(a===b||step(a,b)){draw();return}
+  const r=rings[top(S,a)];r.classList.remove('no');void r.offsetWidth;r.classList.add('no');
+  draw('큰 링은 작은 링 위에 올릴 수 없어요.');
+}
+function lift(p){if(top(S,p)<0){draw('빈 기둥이에요. 링이 있는 기둥을 고르세요.');return false}sel=p;draw();return true}
+function stop(){clearInterval(timer);timer=0}
+function start(n){stop();sel=null;S=fresh(n);build();draw()}
+const pegAt=x=>{const r=board.getBoundingClientRect();return Math.max(0,Math.min(2,Math.floor((x-r.left)/r.width*3)))};
+pegs.forEach((b,i)=>{
+  b.onpointerdown=e=>{
+    if(e.button||done(S)||press)return;
+    if(timer){stop();draw()}
+    const first=sel===null;if(first&&!lift(i))return;
+    press={id:e.pointerId,x:e.clientX,y:e.clientY,first,far:false};try{b.setPointerCapture(e.pointerId)}catch(err){}
+  };
+  b.onpointermove=e=>{
+    if(!press||e.pointerId!==press.id)return;
+    if(!press.far&&Math.hypot(e.clientX-press.x,e.clientY-press.y)<10)return;
+    press.far=true;const q=board.getBoundingClientRect(),r=rings[top(S,sel)];r.classList.add('drag');
+    r.style.left=e.clientX-q.left+'px';r.style.bottom=q.bottom-e.clientY-r.offsetHeight/2+'px';
+    const t=pegAt(e.clientX);pegs.forEach((p,k)=>p.classList.toggle('over',k===t));
+  };
+  const end=(e,cancel)=>{
+    if(!press||e.pointerId!==press.id)return;
+    const {first,far}=press;press=null;rings.forEach(r=>r.classList.remove('drag'));pegs.forEach(p=>p.classList.remove('over'));
+    if(cancel){sel=null;draw()}else if(far||!first)put(pegAt(e.clientX));
+  };
+  b.onpointerup=e=>end(e,false);b.onpointercancel=e=>end(e,true);
+  /* 키보드로 누르면 detail이 0이다 */
+  b.onclick=e=>{if(e.detail)return;if(timer)stop();if(sel===null)lift(i);else put(i)};
+});
+for(let n=3;n<=7;n++){const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>start(n);$('sizes').append(b)}
+$('undo').onclick=()=>{sel=null;undo(S);draw()};
+$('reset').onclick=$('again').onclick=()=>start(S.n);$('more').onclick=()=>start(S.n+1);
+$('hint').onclick=()=>{const {m,left}=next(S);S.helped=true;sel=null;draw(`${NAME[m[0]]} 기둥의 링을 ${NAME[m[1]]} 기둥으로 옮겨 보세요. 지금부터 가장 적게 ${left}번 남았어요.`)};
+$('auto').onclick=()=>{
+  if(timer){stop();draw();return}
+  sel=null;S.helped=true;timer=setInterval(()=>{const {m,left}=next(S);step(...m);draw(`풀이를 보여 주고 있어요. ${left-1}번 남았어요.`)},620);draw('풀이를 보여 주고 있어요.');
+};
+$('help').onclick=()=>$('rules').showModal();$('close').onclick=()=>$('rules').close();
+const ro=new ResizeObserver(()=>{if(!press)draw($('msg').textContent)});
+build();draw();ro.observe(board);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>주사위 분식집</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dongle:wght@700&family=Jua&display=swap">
+<style>
+/* 분식집 식탁: 초록 얼룩무늬 접시 위의 주사위, 옆에는 손님이 적는 주문서 */
+:root{color-scheme:light;--bg:#ff6b4a;--ink:#2b1a17;--red:#c92c12;--dish:#a9dcb8;--paper:#fff}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 Jua,"Malgun Gothic",sans-serif;word-break:keep-all}
+h1,h2,p{margin:0;font-weight:400}
+.wrap{max-width:1160px;margin:auto;padding:18px 16px 36px}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+h1{font-size:42px;line-height:1.1;margin-right:auto}
+h2{font-size:28px}
+button{font:18px/1.2 Jua,"Malgun Gothic",sans-serif;min-height:46px;padding:8px 18px;border:0;border-radius:14px;background:#fff;color:var(--ink);cursor:pointer}
+button.main{background:var(--red);color:#fff;font-size:24px;min-height:60px}
+button:disabled{cursor:default}
+button.main:disabled{background:#8a6a62}
+:focus-visible{outline:4px solid #1d4ed8;outline-offset:2px}
+.start{background:#fff;border-radius:26px;padding:26px;max-width:620px;margin:auto}
+.count{display:flex;gap:8px;margin:14px 0}
+.count button{flex:1;background:#ffe3d9}
+.count button[aria-pressed=true]{background:var(--ink);color:#fff}
+input{width:100%;font:20px Jua,sans-serif;min-height:50px;border:2px solid #d99c8b;border-radius:12px;padding:6px 14px;margin-bottom:8px;color:var(--ink);background:#fff}
+.start .main{width:100%;margin-top:8px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;align-items:start}
+.table{display:grid;gap:14px;text-align:center}
+.dish{aspect-ratio:1.25;border-radius:50%;background:radial-gradient(circle at 20% 30%,#fff9 0 3px,#0000 4px) 0 0/34px 30px,radial-gradient(circle at 70% 70%,#5fae7c 0 2px,#0000 3px) 0 0/27px 33px,var(--dish);border:14px solid #8ecba2;box-shadow:0 10px 0 #d94a2a;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:12px;padding:5%}
+.die{width:25%;aspect-ratio:1;min-height:0;padding:0;background:none;border-radius:22%}
+.die svg{width:100%;display:block}
+.die.keep{transform:translateY(-6px)}
+.die.keep rect:last-of-type{fill:#ffd94a}
+.die.roll svg{animation:r .4s}
+@keyframes r{from{transform:rotate(-200deg) scale(.7)}}
+@media(prefers-reduced-motion:reduce){.die.roll svg{animation:none}}
+.who{font-size:30px;line-height:1.2}
+.msg{min-height:2.9em}
+.slip{background:#fff;border-radius:6px 6px 0 0;padding:18px 16px 26px;-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/20px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/20px 100%}
+table{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:8px}
+th,td{font-weight:400;padding:4px;border-bottom:2px dotted #dcb9ae;text-align:center}
+th:first-child{width:46%;text-align:left}
+th small{display:block;font-size:14px;color:#6d4a41;line-height:1.3}
+thead th{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+thead .now{background:var(--ink);color:#fff;border-radius:10px 10px 0 0}
+td{font-size:22px}
+td button{width:100%;min-height:42px;padding:2px;background:#ffe9a8;font-size:20px}
+td button.zero{background:#f3ece9;color:#6d4a41}
+td button:hover{background:#ffd94a}
+tfoot td,tfoot th{border:0;font-size:26px;padding-top:10px}
+dialog{border:0;border-radius:24px;padding:26px;width:min(520px,calc(100vw - 24px));color:var(--ink)}
+dialog::backdrop{background:#2b1a17b5}
+dialog .main{width:100%;margin-top:18px}
+#dx{white-space:pre-line;margin-top:10px;font-size:20px}
+@media(max-width:820px){.game{grid-template-columns:minmax(0,1fr)}.dish{aspect-ratio:2.1;border-radius:90px;border-width:10px;gap:8px;padding:8px}.die{width:17%}.table{gap:10px}h1{font-size:34px}.msg{min-height:1.5em}.who{font-size:26px}.slip{padding-inline:10px}}
+@media(max-width:520px){h1{flex-basis:100%}header button{flex:1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>주사위 분식집</h1><button type="button" id="snd" aria-pressed="true">소리 켜짐</button><button type="button" id="help">규칙</button><button type="button" id="again" hidden>처음으로</button></header>
+<section class="start" id="start"><h2>손님이 몇 명인가요?</h2><div class="count" id="count"></div><div id="names"></div><button type="button" class="main" id="go">주문 시작</button></section>
+<main class="game" id="game" hidden>
+  <section class="table"><p class="who" id="who"></p><div class="dish" id="dish"></div><button type="button" class="main" id="roll"></button><p class="msg" id="msg" role="status"></p></section>
+  <section class="slip"><h2>주문서</h2><table id="slip"></table></section>
+</main>
+</div>
+<dialog id="dlg"><h2 id="dt"></h2><p id="dx"></p><button type="button" class="main" id="ok">좋아요</button></dialog>
+<script>
+{
+const sum=d=>d.reduce((a,b)=>a+b,0),most=d=>Math.max(...d.map(x=>d.filter(y=>y===x).length));
+const row=(d,n)=>[1,2,3,4,5,6].some(s=>s+n<=7&&Array.from({length:n},(_,i)=>s+i).every(x=>d.includes(x)));
+/* ===== 메뉴: [이름, 조건, 점수 설명, 점수 계산] 여기를 바꾸면 내 분식집이 돼요 ===== */
+const MENU=[
+  ['떡볶이','같은 눈 3개 이상','주사위 합',d=>most(d)>=3?sum(d):0],
+  ['순대','같은 눈 4개 이상','주사위 합 + 10',d=>most(d)>=4?sum(d)+10:0],
+  ['튀김 모둠','같은 눈 3개와 2개','25점',d=>most(d)===3&&new Set(d).size===2?25:0],
+  ['꼬마김밥','이어진 수 4개','20점',d=>row(d,4)?20:0],
+  ['왕김밥','이어진 수 5개','30점',d=>row(d,5)?30:0],
+  ['어묵','모두 짝수','20점',d=>d.every(x=>x%2===0)?20:0],
+  ['만두','모두 홀수','20점',d=>d.every(x=>x%2)?20:0],
+  ['스페셜 세트','같은 눈 5개','50점',d=>most(d)===5?50:0],
+  ['셀프 국물','아무거나','주사위 합',sum]
+];
+/* ============================================================================== */
+const $=id=>document.getElementById(id);
+const PIP={1:[[50,50]],2:[[28,28],[72,72]],3:[[26,26],[50,50],[74,74]],4:[[28,28],[72,28],[28,72],[72,72]],5:[[26,26],[74,26],[50,50],[26,74],[74,74]],6:[[28,24],[72,24],[28,50],[72,50],[28,76],[72,76]]};
+let n=2,names=['손님 1','손님 2','손님 3','손님 4'],card=[],now=0,dice=[],keep=[],left=3,sound=true,ac;
+const nameOf=i=>names[i].trim()||'손님 '+(i+1);
+const total=i=>card[i].reduce((a,b)=>a+(b??0),0);
+const last=()=>card[now].filter(x=>x===null).length===1;
+function beep(list){
+  if(!sound)return;
+  try{ac=ac||new AudioContext();list.forEach(([f,t])=>{const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+t;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.16,s);g.gain.exponentialRampToValueAtTime(.001,s+.16);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+.17)})}catch(e){}
+}
+function setup(){
+  $('count').replaceChildren(...[1,2,3,4].map(k=>{const b=document.createElement('button');b.type='button';b.textContent=k+'명';b.setAttribute('aria-pressed',k===n);b.onclick=()=>{n=k;setup()};return b}));
+  $('names').replaceChildren(...names.slice(0,n).map((v,i)=>{const p=document.createElement('input');p.value=v;p.maxLength=6;p.setAttribute('aria-label','손님 '+(i+1)+' 이름');p.oninput=()=>{names[i]=p.value};return p}));
+}
+function draw(rolled){
+  $('who').textContent=nameOf(now)+' 차례'+(last()?', 마지막 주문은 점수 2배!':'');
+  $('dish').replaceChildren(...[0,1,2,3,4].map(i=>{
+    const b=document.createElement('button'),v=dice[i]||i+1;b.type='button';b.className='die'+(keep[i]?' keep':'')+(rolled&&!keep[i]?' roll':'');
+    b.disabled=left===3||left===0;b.setAttribute('aria-pressed',!!keep[i]);b.setAttribute('aria-label',`주사위 ${v}${keep[i]?', 남김':''}`);
+    b.innerHTML=`<svg viewBox="0 0 100 108" ${left===3?'opacity=".45"':''}><rect y="8" width="100" height="100" rx="22" fill="#0003"/><rect width="100" height="100" rx="22" fill="#fff"/>${PIP[v].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="10" fill="${v===1?'#c92c12':'#2b1a17'}"/>`).join('')}</svg>`;
+    b.onclick=()=>{keep[i]=!keep[i];beep([[520,0]]);draw()};return b;
+  }));
+  $('roll').textContent=left===3?'주사위 굴리기':left?`다시 굴리기 (${left}번 남음)`:'메뉴를 고르세요';
+  $('roll').disabled=!left||(left<3&&keep.filter(Boolean).length===5);
+  $('msg').textContent=left===3?'먼저 주사위를 굴리세요.':left?'남길 주사위를 누르고 다시 굴리거나, 메뉴를 골라 주문하세요.':'주문서에서 메뉴 하나를 고르세요.';
+  const t=$('slip'),h=document.createElement('thead'),b=document.createElement('tbody'),f=document.createElement('tfoot');
+  const tr=(p,first,cells)=>{const r=document.createElement('tr'),th=document.createElement('th');th.append(...[].concat(first));r.append(th,...cells);p.append(r)};
+  tr(h,'메뉴',card.map((_,i)=>{const x=document.createElement('th');x.textContent=nameOf(i);x.className=i===now?'now':'';x.style.width='auto';x.style.textAlign='center';return x}));
+  MENU.forEach((m,k)=>{
+    const s=document.createElement('small');s.textContent=`${m[1]}: ${m[2]}`;
+    tr(b,[m[0],s],card.map((c,i)=>{
+      const d=document.createElement('td');
+      if(c[k]!==null)d.textContent=c[k];
+      else if(i===now&&left<3){const p=m[3](dice)*(last()?2:1),x=document.createElement('button');x.type='button';x.textContent=p;x.className=p?'':'zero';x.setAttribute('aria-label',`${m[0]}에 ${p}점 적기`);x.onclick=()=>order(k,p);d.append(x)}
+      return d;
+    }));
+  });
+  tr(f,'합계',card.map((_,i)=>{const d=document.createElement('td');d.textContent=total(i);return d}));
+  t.replaceChildren(h,b,f);
+}
+function order(k,p){
+  card[now][k]=p;beep(p?[[523,0],[659,.1],[784,.2]]:[[300,0],[220,.14]]);
+  if(card.every(c=>c.every(x=>x!==null)))return finish();
+  now=(now+1)%n;dice=[];keep=[];left=3;draw();$('roll').focus({preventScroll:true});
+}
+function say(t,x,then){$('dt').textContent=t;$('dx').textContent=x;$('dlg').onclose=then||null;$('dlg').showModal()}
+function finish(){
+  left=3;dice=[];keep=[];draw();$('roll').disabled=true;
+  const o=card.map((_,i)=>i).sort((a,b)=>total(b)-total(a)),top=o.filter(i=>total(i)===total(o[0]));
+  beep([[523,0],[659,.12],[784,.24],[1047,.38]]);
+  say(n===1?'주문 완료!':top.map(nameOf).join(', ')+(top.length>1?' 공동 승리!':' 승리!'),o.map(i=>`${nameOf(i)} ${total(i)}점`).join('\n'),home);
+}
+function home(){$('game').hidden=true;$('again').hidden=true;$('start').hidden=false;setup()}
+$('go').onclick=()=>{card=Array.from({length:n},()=>MENU.map(()=>null));now=0;dice=[];keep=[];left=3;$('start').hidden=true;$('game').hidden=false;$('again').hidden=false;draw()};
+$('roll').onclick=()=>{for(let i=0;i<5;i++)if(!keep[i])dice[i]=1+Math.floor(Math.random()*6);left--;beep([[200,0],[260,.06],[230,.12]]);draw(true)};
+$('again').onclick=home;$('ok').onclick=()=>{const then=$('dlg').onclose;$('dlg').onclose=null;$('dlg').close();if(then)then()};
+$('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'소리 켜짐':'소리 꺼짐';$('snd').setAttribute('aria-pressed',sound)};
+$('help').onclick=()=>say('하는 법','주사위 5개를 굴려요. 남길 주사위를 누르고 두 번까지 다시 굴릴 수 있어요.\n주문서에서 메뉴 하나를 골라 점수를 적어요. 조건이 안 맞으면 0점이에요.\n마지막 주문은 점수가 2배라 역전할 수 있어요.\n메뉴를 모두 채웠을 때 합계가 가장 높은 손님이 이겨요.');
+setup();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>컬러로</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap">
+<style>
+/* VOICE 둘이 마주 앉아 하는 조용한 두뇌 싸움
+   IDEA 흰 탁자 위에 놓인 여섯 색 도형 타일과 검은 화살표
+   PICTURE 가운데 6×6 타일판, 양옆에 탑처럼 쌓이는 타일
+   COLOUR 흰 바탕, 검정, 타일 여섯 색
+   TYPE Black Han Sans + Noto Sans KR
+   LAYOUT 왼쪽 탑, 타일판, 오른쪽 탑. 휴대폰은 타일판 아래에 두 탑 */
+:root{color-scheme:light;--ink:#17171c;--soft:#efeff3}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.5 'Noto Sans KR','Malgun Gothic',sans-serif;overflow-x:clip;word-break:keep-all}
+h1,h2,p{margin:0}
+h1{font:400 34px/1.1 'Black Han Sans','Malgun Gothic',sans-serif;margin-right:auto}
+h2{font-size:19px;line-height:1.3}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:1240px;margin:auto;padding:12px max(3vw,16px)}
+main{max-width:1240px;margin:auto;padding:0 max(3vw,16px) 28px}
+button{font:700 18px/1.3 'Noto Sans KR','Malgun Gothic',sans-serif;color:inherit;min-height:50px;padding:8px 18px;border:2px solid var(--ink);border-radius:12px;background:#fff;cursor:pointer}
+button:hover:not(:disabled){background:var(--soft)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:4px solid #1d63e0;outline-offset:3px}
+header button{font-size:16px;min-height:44px;padding:4px 14px}
+.main,.row button[aria-pressed=true]{background:var(--ink);color:#fff}
+.main:hover:not(:disabled),.row button[aria-pressed=true]:hover{background:#3b3b45}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+#start{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center;padding-top:12px}
+#start svg{width:100%;max-width:500px;height:auto;display:block;margin:auto}
+#set{display:grid;gap:20px}
+#set .lead{font-size:21px}
+fieldset{border:0;padding:0;margin:0}
+legend{padding:0;margin-bottom:6px;font-weight:700}
+.say{background:var(--ink);color:#fff;border-radius:16px;padding:10px 20px;min-height:70px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:center;font-size:20px;font-weight:700;text-align:center}
+.say button{border-color:#fff;color:var(--ink);min-height:46px}
+.table{display:grid;grid-template-columns:minmax(0,1fr) min(100%,560px,calc(100vh - 190px)) minmax(0,1fr);gap:22px;margin-top:16px}
+.board{position:relative;aspect-ratio:1;background:var(--soft);border-radius:24px;padding:2%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr));align-self:start;min-width:0}
+.cell{min-height:0;margin:7%;padding:0;border:0;border-radius:18%;background:none;position:relative}
+.cell:disabled{opacity:1}
+.cell:hover:not(:disabled){background:none;transform:scale(1.05)}
+.tile{display:block;width:100%;height:100%;border-radius:18%;background:var(--c);box-shadow:inset 0 -5px 0 #0003,inset 0 3px 0 #fff6}
+.tile svg{display:block;width:100%;height:100%}
+.cell.dim .tile{opacity:.42}
+.cell.can .tile{box-shadow:0 0 0 4px #fff,0 0 0 8px var(--ink)}
+.cell.sel .tile{box-shadow:0 0 0 4px #fff,0 0 0 11px var(--ink)}
+.cell.gone::after{content:'';position:absolute;inset:42%;border-radius:50%;background:#c9c9d2}
+.token{position:absolute;width:13.8%;height:13.8%;border-radius:18%;background:var(--ink);box-shadow:0 5px 12px #0006;transition:left .35s,top .35s,rotate .35s;pointer-events:none;z-index:2}
+.token svg{width:100%;height:100%}
+.side{border:3px solid transparent;border-radius:20px;background:var(--soft);padding:14px;display:flex;flex-direction:column;gap:8px}
+.side.on{border-color:var(--ink);background:#fff}
+.side h2{display:flex;justify-content:space-between;gap:8px}
+.tower{flex:1;display:flex;align-items:end;justify-content:center;gap:3%;min-height:250px}
+.pile{width:16%;max-width:54px;text-align:center;font-weight:700;font-size:15px}
+.pile .tile{aspect-ratio:1;height:auto}
+.pile .tile+.tile{margin-top:-32%}
+.pile.new .tile:first-child{animation:drop .35s}
+@keyframes drop{from{translate:0 -24px;opacity:0}}
+.pile.best b{background:var(--ink);color:#fff;border-radius:8px}
+.pile b{display:block;margin-top:5px}
+.empty{align-self:center;font-size:15px}
+dialog{border:0;border-radius:22px;padding:24px;width:min(590px,calc(100vw - 32px));max-height:86vh;overflow:auto;color:inherit}
+dialog::backdrop{background:#17171cb0}
+dialog ul{padding-left:1.2em;margin:8px 0 14px}
+@media(max-width:860px){.table{grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.board{grid-column:1/-1;order:-1;width:min(100%,560px);justify-self:center}.tower{min-height:150px}}
+@media(max-width:700px){#start{grid-template-columns:minmax(0,1fr);padding-top:0}#start svg{max-width:270px}h1{font-size:27px}.say{font-size:17px;padding:8px 12px;min-height:64px}.say button{font-size:16px;padding:6px 12px}.side{padding:10px 8px}.side h2{font-size:16px}.pile{font-size:14px}.cell.can .tile{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--ink)}.cell.sel .tile{box-shadow:0 0 0 2px #fff,0 0 0 7px var(--ink)}}
+@media(prefers-reduced-motion:reduce){.token{transition:none}.pile.new .tile:first-child{animation:none}.cell:hover:not(:disabled){transform:none}}
+</style>
+</head>
+<body>
+<header><h1>컬러로</h1><button type="button" id="undo" hidden>되돌리기</button><button type="button" id="help">규칙</button><button type="button" id="quit" hidden>처음으로</button></header>
+<main>
+<section id="start"><div id="pic" aria-hidden="true"></div><div id="set">
+<p class="lead">화살표가 가리키는 줄에서 타일을 하나씩 가져와요. 같은 색을 상대보다 높이 쌓으면 이겨요.</p>
+<fieldset><legend>누구와 할까요?</legend><div class="row" id="kinds"></div></fieldset>
+<fieldset id="levelbox"><legend>컴퓨터 실력</legend><div class="row" id="levels"></div></fieldset>
+<fieldset><legend>누가 먼저 할까요?</legend><div class="row" id="firsts"></div></fieldset>
+<button type="button" class="main" id="go">시작하기</button></div></section>
+<section id="game" hidden>
+<div class="say"><span id="msg" role="status"></span><span class="row" id="acts"></span></div>
+<div class="table"><div class="side" id="p0"></div><div class="board" id="board"></div><div class="side" id="p1"></div></div>
+</section>
+</main>
+<dialog id="rules" aria-labelledby="rt"><h2 id="rt">규칙</h2>
+<ul><li>여섯 색 타일을 6개씩, 모두 36개를 섞어서 깔아요.</li>
+<li>먼저 하는 사람이 화살표를 아무 타일에나 올려요. 그 타일을 내가 가져오거나 상대에게 줘요. 상대에게 주면 내가 한 번 더 해요.</li>
+<li>그다음부터는 번갈아 해요. 화살표가 가리키는 줄에서 타일 하나를 골라 가져와요. 중간에 빈칸이 있어도 건너갈 수 있어요.</li>
+<li>타일을 가져오면 화살표가 돌아가요. 가로와 세로가 번갈아 바뀌어요.</li>
+<li>이미 있는 색은 그 위에 쌓아요. 새로운 색은 내 줄의 왼쪽 끝이나 오른쪽 끝에 놓아요.</li>
+<li>화살표가 가리키는 줄에 타일이 없으면 바로 끝나요. 가장 높은 더미를 가진 사람이 이겨요.</li>
+<li>높이가 같으면 그 더미가 왼쪽에서 몇 번째인지 봐요. 번호가 작은 사람이 이겨요. 그것도 같으면 두 번째로 높은 더미를 같은 방법으로 비교해요.</li></ul>
+<p>이 화면의 되돌리기와 컴퓨터 상대는 원래 게임에 없는 기능이에요.</p><br>
+<button type="button" class="main" id="close">닫기</button></dialog>
+<script>
+{
+/*ENGINE*/
+/* grid: 칸마다 색 번호, 빈칸은 -1. dir: 0 가로, 1 세로. rows: 사람마다 왼쪽부터 [색, 높이] */
+function create(first){
+  const g=Array.from({length:36},(_,i)=>i%6);
+  for(let i=35;i>0;i--){const j=Math.floor(Math.random()*(i+1));[g[i],g[j]]=[g[j],g[i]]}
+  return {grid:g,pos:-1,dir:0,rows:[[],[]],first,turn:first,phase:'place'};
+}
+const copy=s=>({...s,grid:[...s.grid],rows:s.rows.map(r=>r.map(p=>[...p]))});
+function line(s){
+  const r=Math.floor(s.pos/6),c=s.pos%6,o=[];
+  for(let k=0;k<6;k++){const i=s.dir?k*6+c:r*6+k;if(i!==s.pos&&s.grid[i]>=0)o.push(i)}
+  return o;
+}
+const isNew=(s,p,c)=>!s.rows[p].some(x=>x[0]===c);
+const needSide=(s,i)=>s.rows[s.turn].length>0&&isNew(s,s.turn,s.grid[i]);
+function add(s,p,c,left){const x=s.rows[p].find(q=>q[0]===c);if(x)x[1]++;else left?s.rows[p].unshift([c,1]):s.rows[p].push([c,1])}
+function place(s,i){if((s.phase!=='place'&&s.phase!=='first')||s.grid[i]<0)return false;s.pos=i;s.phase='first';return true}
+function open(s,give){
+  if(s.phase!=='first')return false;
+  add(s,give?1-s.turn:s.turn,s.grid[s.pos],false);s.grid[s.pos]=-1;s.phase='move';if(!give)s.turn=1-s.turn;return true;
+}
+function take(s,i,left){
+  if(s.phase!=='move'||!line(s).includes(i))return false;
+  add(s,s.turn,s.grid[i],left);s.grid[i]=-1;s.pos=i;s.dir=1-s.dir;s.turn=1-s.turn;
+  if(!line(s).length)s.phase='end';
+  return true;
+}
+/* 높은 더미부터, 높이가 같으면 왼쪽 더미부터 [높이, 번호] */
+const rank=r=>r.map((p,i)=>[p[1],i+1]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]);
+function judge(s){
+  const a=rank(s.rows[0]),b=rank(s.rows[1]);
+  for(let k=0;k<Math.max(a.length,b.length);k++){
+    const x=a[k]||[0,9],y=b[k]||[0,9];
+    if(x[0]!==y[0])return {win:x[0]>y[0]?0:1,k,by:'height',v:[x,y]};
+    if(x[1]!==y[1])return {win:x[1]<y[1]?0:1,k,by:'place',v:[x,y]};
+  }
+  return {win:-1};
+}
+/* 컴퓨터: 몇 수 앞까지 보고 가장 좋은 타일을 고른다 */
+const worth=r=>rank(r).reduce((t,[h,n],k)=>t+(k<4?[100,22,6,2][k]*h-[4,1,0,0][k]*n:0),0);
+function value(s,me){
+  if(s.phase==='end'){const w=judge(s).win;return w<0?0:w===me?1e5:-1e5}
+  return worth(s.rows[me])-worth(s.rows[1-me]);
+}
+function moves(s,both){
+  const o=[];for(const i of line(s)){if(needSide(s,i)&&both)o.push([i,true],[i,false]);else o.push([i,false])}
+  const h=m=>s.rows[s.turn].find(p=>p[0]===s.grid[m[0]])?.[1]||0;
+  return o.sort((a,b)=>h(b)-h(a));
+}
+function search(s,d,a,b,stop,ply){
+  if(s.phase==='end'||!d)return value(s,s.turn);
+  if(Date.now()>stop)throw 0;
+  for(const m of moves(s,ply<3)){
+    const n=copy(s);take(n,...m);const v=-search(n,d-1,-b,-a,stop,ply+1);
+    if(v>a)a=v;if(a>=b)break;
+  }
+  return a;
+}
+function think(s,level){
+  const all=moves(s,true);
+  if(level===0&&Math.random()<.5)return all[Math.floor(Math.random()*all.length)];
+  let best=all[0];const stop=Date.now()+(level===2?700:400),max=[1,3,30][level];
+  try{for(let d=1;d<=max;d++){
+    let a=-1e9,pick=null;
+    for(const m of [best,...all.filter(x=>x!==best)]){const n=copy(s);take(n,...m);const v=-search(n,d-1,-1e9,-a,stop,1);if(v>a){a=v;pick=m}}
+    best=pick;if(Math.abs(a)>=1e5)break;
+  }}catch(e){if(e!==0)throw e}
+  return best;
+}
+/*/ENGINE*/
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const btn=(x,c,f)=>{const b=el('button',c,x);b.type='button';b.onclick=f;return b};
+const COL=['#e5383b','#f5a300','#2fa84f','#2c8fe6','#7b3fd0','#ef6aa6'],NAME=['빨강','노랑','초록','파랑','보라','분홍'];
+const SHAPE=['<circle cx="50" cy="50" r="22"/>','<path d="M50 25l26 46H24z"/>','<rect x="30" y="30" width="40" height="40" rx="4"/>','<path d="M50 22l26 28-26 28-26-28z"/>','<path d="M50 22l8 19 20 2-15 14 4 20-17-11-17 11 4-20-15-14 20-2z"/>','<path d="M50 77C26 59 24 48 24 41a13 13 0 0 1 26-5 13 13 0 0 1 26 5c0 7-2 18-26 36z"/>'];
+const ARROW='<svg viewBox="0 0 100 100"><path d="M18 50H82M34 32L16 50l18 18M66 32l18 18-18 18" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const shape=c=>`<svg viewBox="0 0 100 100" fill="#fff">${SHAPE[c]}</svg>`;
+const tile=c=>{const t=el('span','tile');t.style.setProperty('--c',COL[c]);t.innerHTML=shape(c);return t};
+const opt={cpu:true,level:1,first:-1};
+let G=null,hist=[],sel=-1,fresh=null,ticket=0,sure=0;
+const KEY='coloro1';
+function save(){try{G?sessionStorage.setItem(KEY,JSON.stringify({G,hist})):sessionStorage.removeItem(KEY)}catch(e){}}
+{const a=[[0,0,0],[1,0,3],[2,0,1],[0,1,4],[2,1,0],[0,2,2],[1,2,5],[2,2,3]],t=(x,y,c)=>`<g transform="translate(${x} ${y})"><rect y="7" width="92" height="92" rx="18" fill="${COL[c]}"/><rect y="7" width="92" height="92" rx="18" fill="#0004"/><rect width="92" height="92" rx="18" fill="${COL[c]}"/><g fill="#fff" transform="scale(.92)">${SHAPE[c]}</g></g>`;
+$('pic').innerHTML=`<svg viewBox="0 0 500 400"><rect x="10" y="30" width="340" height="340" rx="34" fill="#efeff3"/>${a.map(([x,y,c])=>t(26+x*108,48+y*108,c)).join('')}<g transform="translate(134 156)"><rect y="7" width="92" height="92" rx="18" fill="#0004"/><rect width="92" height="92" rx="18" fill="#17171c"/><g transform="scale(.92)">${ARROW.replace(/<\/?svg[^>]*>/g,'')}</g></g>${[0,1,2,3].map(k=>t(390,278-k*62,3)).join('')}</svg>`}
+
+/* ---------- 시작 화면 ---------- */
+function choose(box,list,key){
+  const at=[...$(box).children].indexOf(document.activeElement);
+  $(box).replaceChildren(...list.map(([v,t])=>{const b=btn(t,'',()=>{opt[key]=v;setup()});b.setAttribute('aria-pressed',opt[key]===v);return b}));
+  if(at>=0)$(box).children[at].focus();
+}
+function setup(){
+  choose('kinds',[[true,'컴퓨터와'],[false,'둘이서']],'cpu');
+  choose('levels',[[0,'쉬움'],[1,'보통'],[2,'어려움']],'level');
+  choose('firsts',[[-1,'아무나'],[0,opt.cpu?'나':'왼쪽 사람'],[1,opt.cpu?'컴퓨터':'오른쪽 사람']],'first');
+  $('levelbox').hidden=!opt.cpu;
+}
+function begin(first,o){G=create(first);G.cpu=o.cpu;G.level=o.level;G.names=o.cpu?['나','컴퓨터']:['왼쪽 사람','오른쪽 사람'];hist=[];sel=-1;fresh=null;show();scrollTo(0,0)}
+$('go').onclick=()=>begin(opt.first<0?Math.floor(Math.random()*2):opt.first,opt);
+
+/* ---------- 놀이판 ---------- */
+const board=$('board'),cells=Array.from({length:36},(_,i)=>{const b=btn('','cell',()=>tap(i));board.append(b);return b}),token=el('div','token');
+token.innerHTML=ARROW;board.append(token);
+const mine=()=>!(G.cpu&&G.turn===1)&&G.phase!=='end';
+function act(f){
+  const before=JSON.stringify(G),p=G.turn;
+  const old=G.rows.map(r=>r.map(x=>x.join()));if(!f())return;
+  hist.push(before);sel=-1;fresh=null;
+  G.rows.forEach((r,q)=>r.forEach(x=>{if(!old[q].includes(x.join()))fresh=[q,x[0]]}));
+  show(true);
+}
+function tap(i){
+  if(!mine())return;
+  if(G.phase!=='move'){if(place(G,i))show();return}
+  if(needSide(G,i)){sel=i;show();$('acts').firstChild?.focus({preventScroll:true});return}
+  act(()=>take(G,i,false));
+}
+function text(){
+  const n=G.names[G.turn],who=G.cpu?(G.turn?'컴퓨터 차례예요. ':'내 차례예요. '):`${n} 차례예요. `;
+  if(G.phase==='end'){
+    const r=judge(G),name=r.win<0?'':G.cpu?(r.win?'컴퓨터가 이겼어요.':'내가 이겼어요!'):`${G.names[r.win]} 승리!`;
+    if(r.win<0)return '높이와 번호가 모두 같아요. 함께 이겼어요!';
+    const nth=['가장','두 번째로','세 번째로','네 번째로','다섯 번째로','여섯 번째로'][r.k],w=r.v[r.win],l=r.v[1-r.win];
+    return r.by==='height'?`${name} ${nth} 높은 더미가 ${w[0]}개, 상대는 ${l[0]}개예요.`:`${name} ${nth} 높은 더미의 높이는 ${w[0]}개로 같지만, 왼쪽에서 ${w[1]}번째와 ${l[1]}번째라서 번호가 작은 쪽이 이겨요.`;
+  }
+  if(!mine())return who+'생각하고 있어요.';
+  if(G.phase==='place')return who+'화살표를 놓을 타일을 고르세요.';
+  if(G.phase==='first')return `${NAME[G.grid[G.pos]]} 타일을 어떻게 할까요? 상대에게 주면 한 번 더 해요.`;
+  if(sel>=0)return `새로운 색이에요. ${NAME[G.grid[sel]]} 타일을 어느 쪽 끝에 놓을까요?`;
+  return who+(G.dir?'세로줄에서 타일을 고르세요.':'가로줄에서 타일을 고르세요.');
+}
+function show(moved){
+  const on=!!G;$('start').hidden=on;$('game').hidden=$('quit').hidden=$('undo').hidden=!on;if(!on)return;
+  const me=mine(),can=G.phase==='move'?line(G):G.phase==='end'?[]:null;
+  cells.forEach((b,i)=>{
+    const c=G.grid[i],under=i===G.pos,ok=c>=0&&(!can||can.includes(i));
+    b.className='cell'+(c<0&&!under?' gone':'')+(can&&c>=0&&!ok&&G.phase!=='end'?' dim':'')+(can&&ok&&me?' can':'')+(i===sel?' sel':'');
+    if(b.dataset.c!==String(c)){b.dataset.c=c;b.replaceChildren(...(c>=0?[tile(c)]:[]))}
+    b.disabled=!me||!ok||under;b.setAttribute('aria-label',`${Math.floor(i/6)+1}행 ${i%6+1}열 ${c<0?'빈칸':NAME[c]}${under?', 화살표':''}`);
+  });
+  token.hidden=G.pos<0;
+  if(G.pos>=0){token.style.left=2+(G.pos%6)*16+1.1+'%';token.style.top=2+Math.floor(G.pos/6)*16+1.1+'%';token.style.rotate=G.dir?'90deg':'0deg'}
+  for(const p of [0,1]){
+    const box=$('p'+p),h=el('h2'),top=rank(G.rows[p])[0];box.className='side'+(G.phase!=='end'&&G.turn===p||G.phase==='end'&&[p,-1].includes(judge(G).win)?' on':'');
+    h.append(el('span','',G.names[p]),el('span','',top?`최고 ${top[0]}개`:''));
+    const t=el('div','tower');if(!G.rows[p].length)t.append(el('p','empty','아직 타일이 없어요.'));
+    G.rows[p].forEach(([c,n],i)=>{const d=el('div','pile'+(fresh&&fresh[0]===p&&fresh[1]===c?' new':'')+(top[1]===i+1?' best':''));for(let k=0;k<n;k++)d.append(tile(c));d.append(el('b','',n));d.setAttribute('role','img');d.setAttribute('aria-label',`${i+1}번째 더미 ${NAME[c]} ${n}개`);t.append(d)});
+    box.replaceChildren(h,t);
+  }
+  $('msg').textContent=text();
+  const acts=[];
+  if(G.phase==='first'&&me)acts.push(btn('내가 가져오기','',()=>act(()=>open(G,false))),btn('상대에게 주기','',()=>act(()=>open(G,true))));
+  if(sel>=0)acts.push(btn('← 왼쪽 끝','',()=>{const i=sel;act(()=>take(G,i,true))}),btn('오른쪽 끝 →','',()=>{const i=sel;act(()=>take(G,i,false))}));
+  if(G.phase==='end')acts.push(btn('한 판 더','',()=>begin(1-G.first,G)));
+  $('acts').replaceChildren(...acts);$('acts').hidden=!acts.length;
+  $('undo').disabled=!back();save();
+  if(moved&&me)cells.find(b=>b.classList.contains('can'))?.focus({preventScroll:true});
+  const my=++ticket;
+  if(G.phase!=='end'&&!me)setTimeout(()=>{if(my===ticket)computer(my)},900);
+}
+function computer(my){
+  if(G.phase==='place'){
+    const i=Math.floor(Math.random()*36);place(G,i);show();return;
+  }
+  if(G.phase==='first'){
+    /* 가져올 때와 줄 때를 짧게 내다보고 나은 쪽을 고른다 */
+    const v=[false,true].map(g=>{const n=copy(G);open(n,g);try{return search(n,4,-1e9,1e9,Date.now()+300,1)*(n.turn===1?1:-1)}catch(e){return 0}});
+    act(()=>open(G,G.level?v[1]>v[0]:Math.random()<.5));return;
+  }
+  const m=think(G,G.level);if(my===ticket)act(()=>take(G,...m));
+}
+/* 컴퓨터와 할 때는 내 차례로 돌아간다 */
+function back(){for(let k=hist.length-1;k>=0;k--){if(!G.cpu||JSON.parse(hist[k]).turn===0)return k+1}return 0}
+$('undo').onclick=()=>{if(sel>=0){sel=-1;show();return}const k=back();if(!k)return;G=JSON.parse(hist[k-1]);hist.length=k-1;fresh=null;show()};
+$('help').onclick=()=>$('rules').showModal();$('close').onclick=()=>$('rules').close();
+$('quit').onclick=()=>{
+  const b=$('quit');
+  if(sure||G.phase==='end'){clearTimeout(sure);sure=0;b.textContent='처음으로';G=null;hist=[];sel=-1;ticket++;save();show();setup();return}
+  b.textContent='한 번 더 누르면 끝나요';sure=setTimeout(()=>{sure=0;b.textContent='처음으로'},3000);
+};
+try{const o=JSON.parse(sessionStorage.getItem(KEY));if(o?.G?.grid?.length===36&&Array.isArray(o.hist)){G=o.G;hist=o.hist}}catch(e){}
+setup();show();
+}
+</script>
+</body>
+</html>

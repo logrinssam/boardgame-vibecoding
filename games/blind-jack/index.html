@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>블라인드 잭</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700&display=swap">
+<style>
+/* VOICE 여럿이 큰 화면 하나로 하는 퀴즈 파티
+   IDEA 눈가리개를 쓴 카드. 답은 끝날 때까지 가려져 있다
+   PICTURE 가운데 큰 질문 카드와 21까지 차오르는 두 팀의 막대
+   COLOUR 노랑 바탕, 검정 눈가리개, 빨강 팀과 파랑 팀
+   TYPE Do Hyeon + Noto Sans KR
+   LAYOUT 위에 막대, 가운데 카드, 양옆에 팀 카드. 휴대폰은 막대, 카드, 팀 카드 순서 */
+:root{color-scheme:light;--bg:#ffd02e;--deep:#f2b705;--ink:#1b1816;--t0:#d7263d;--t1:#1c4fd6;--s0:#ffe3e2;--s1:#dfe8ff}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 'Noto Sans KR','Malgun Gothic',sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+h1,.ans,.keys button,.num{font-family:'Do Hyeon','Malgun Gothic',sans-serif;font-weight:400;line-height:1.15}
+h1,h2,p{margin:0}
+h2,.ask,.turn,button,.name{font-family:'Noto Sans KR','Malgun Gothic',sans-serif;font-weight:700;line-height:1.3}
+button,input{font-size:20px;color:inherit}
+button{font-size:19px;min-height:52px;padding:8px 20px;border:3px solid var(--ink);border-radius:14px;background:#fff;cursor:pointer}
+button:hover:not(:disabled){background:#fff3c4}
+button:focus-visible,input:focus-visible{outline:4px solid var(--t1);outline-offset:3px}
+button:disabled{opacity:.4;cursor:default}
+.main{background:var(--ink);color:#fff}
+.main:hover:not(:disabled){background:#403833}
+header{display:flex;align-items:center;gap:10px;padding:12px max(3vw,16px)}
+header h1{font-size:30px;margin-right:auto}
+header button{min-height:44px;font-size:16px;padding:4px 14px}
+main{max-width:1240px;margin:auto;padding:0 max(3vw,16px) 32px}
+#start{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,56px);align-items:center}
+.poster{text-align:center}
+.poster svg{width:min(100%,400px);height:auto;display:block;margin:auto}
+.poster p{font-size:19px;margin-top:8px}
+form{display:grid;gap:16px;background:#fff;border:3px solid var(--ink);border-radius:22px;padding:clamp(18px,2.6vw,30px)}
+fieldset{border:0;margin:0;padding:0}
+legend{font-weight:700;padding:0;margin-bottom:6px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row button{font-size:16px;min-height:46px;padding:5px 15px;border-width:2px}
+.row button[aria-pressed=true]{background:var(--ink);color:#fff}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.teams input{width:100%;min-height:50px;padding:6px 12px;border:3px solid var(--t0);border-radius:12px;background:var(--s0);font-family:inherit}
+.teams input+input{border-color:var(--t1);background:var(--s1)}
+.small{font-size:15px}
+/* 막대 */
+.bars{position:relative;display:grid;gap:8px;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:12px 16px}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.2em;gap:12px;align-items:center}
+.bar .name{font-size:18px;color:var(--c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .num{font-size:30px;text-align:right}
+.track{position:relative;height:30px;border-radius:8px;background:linear-gradient(90deg,#f1ece2 75%,transparent 75%),repeating-linear-gradient(45deg,#1b1816 0 5px,#6a625c 5px 10px);overflow:hidden}
+.fill{position:absolute;inset:0 auto 0 0;background:var(--c);transition:width .5s}
+.track::after{content:'';position:absolute;left:75%;top:0;bottom:0;width:4px;margin-left:-2px;background:var(--ink)}
+.scale{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.2em;gap:12px;font-size:14px;line-height:1.2}
+.scale div{position:relative;height:17px}
+.scale b{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.t0{--c:var(--t0);--s:var(--s0)}.t1{--c:var(--t1);--s:var(--s1)}
+/* 놀이판 */
+.table{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr) minmax(0,1fr);gap:18px;margin-top:16px;align-items:start}
+.stage{border:3px solid var(--ink);border-radius:24px;background:#fff;overflow:hidden;box-shadow:0 8px 0 var(--deep)}
+.turn{background:var(--c,var(--ink));color:#fff;padding:10px 20px;font-size:21px;text-align:center}
+.body{padding:16px clamp(14px,2.4vw,30px) 22px;text-align:center;display:grid;gap:14px;justify-items:center}
+.face{width:170px;height:78px}
+.ask{font-size:clamp(23px,2.5vw,32px);min-height:2.3em;display:grid;place-items:center;text-wrap:balance}
+.keys{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:6px;width:100%}
+.keys button{font-weight:400;padding:0;font-size:28px;min-height:56px}
+.keys button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:100%}
+.ans{font-size:104px;line-height:.95;color:var(--c,var(--ink))}
+.hold{user-select:none;-webkit-user-select:none;touch-action:none}
+.hand h2{font-size:18px;background:var(--c);color:#fff;border-radius:12px;padding:7px 12px;display:flex;justify-content:space-between;gap:8px}
+.hand ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.hand li{background:var(--s);border:2px solid var(--c);border-radius:12px;padding:8px 10px;font-size:15px;line-height:1.35}
+.hand li div{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-weight:700}
+.mask{background:var(--ink);color:#fff;border-radius:99px;padding:2px 12px;white-space:nowrap}
+.open .mask{background:var(--c)}
+.hand .none{font-size:15px;padding:10px 2px}
+dialog{border:3px solid var(--ink);border-radius:22px;padding:24px;width:min(600px,calc(100vw - 32px));max-height:86vh;overflow:auto;color:inherit}
+dialog::backdrop{background:#1b1816a8}
+dialog h2{font-size:30px;margin-bottom:10px}
+dialog ul{margin:0 0 14px;padding-left:1.2em}
+dialog h3{font-size:17px;margin:0 0 4px}
+@media(max-width:960px){
+.table{grid-template-columns:1fr 1fr}.stage{grid-column:1/-1;order:-1}}
+@media(max-width:760px){#start{grid-template-columns:minmax(0,1fr)}.poster svg{width:210px}}
+@media(max-width:600px){
+header h1{font-size:25px}.poster p{font-size:17px}
+.bars{padding:8px 10px;gap:5px}.bar,.scale{grid-template-columns:4.6em minmax(0,1fr) 2em;gap:8px}.bar .name{font-size:15px}.bar .num{font-size:24px}.track{height:20px}
+.scale b:nth-child(odd){display:none}
+.table{gap:12px;margin-top:10px}.turn{font-size:18px;padding:8px 12px}.face{width:120px;height:55px}.body{gap:10px;padding-top:10px}
+.keys{grid-template-columns:repeat(6,minmax(0,1fr))}.keys button{min-height:48px}.ans{font-size:84px}.hand h2{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.fill{transition:none}}
+</style>
+</head>
+<body>
+<header><h1>블라인드 잭</h1><button type="button" id="help">규칙</button><button type="button" id="quit" hidden>처음으로</button></header>
+<main>
+<section id="start">
+  <div class="poster"><svg viewBox="0 0 400 330" aria-hidden="true">
+    <g transform="rotate(-11 130 190)"><rect x="42" y="72" width="170" height="226" rx="24" fill="#d7263d" stroke="#1b1816" stroke-width="7"/><path d="M62 92h42M62 92v42M192 278h-42M192 278v-42" stroke="#fff" stroke-width="7" stroke-linecap="round"/></g>
+    <g transform="rotate(12 280 190)"><rect x="196" y="74" width="170" height="226" rx="24" fill="#1c4fd6" stroke="#1b1816" stroke-width="7"/><path d="M216 94h42M216 94v42M346 280h-42M346 280v-42" stroke="#fff" stroke-width="7" stroke-linecap="round"/></g>
+    <rect x="104" y="34" width="192" height="262" rx="28" fill="#f2b705"/><rect x="104" y="26" width="192" height="262" rx="28" fill="#fff" stroke="#1b1816" stroke-width="7"/>
+    <path d="M292 108l54-24-16 34 34 14-70 4z" fill="#1b1816"/><path d="M96 92q104-20 208 0v48q-104-16-208 0z" fill="#1b1816"/>
+    <path d="M140 116q16-12 32 0M228 116q16-12 32 0" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+    <path d="M166 164q34 30 68 0" fill="none" stroke="#1b1816" stroke-width="8" stroke-linecap="round"/>
+    <text x="200" y="266" text-anchor="middle" font-family="Do Hyeon,Malgun Gothic,sans-serif" font-size="78" fill="#1b1816">21</text></svg>
+    <p>답이 숫자인 퀴즈 카드를 모아요.<br>정답의 합이 21에 가까운 팀이 이기고, 넘으면 져요.</p></div>
+  <form id="form">
+    <fieldset><legend>누가 할까요?</legend><div class="row" id="kinds"></div></fieldset>
+    <fieldset><legend>팀 이름</legend><div class="teams"><input id="n0" maxlength="8" aria-label="첫째 팀 이름"><input id="n1" maxlength="8" aria-label="둘째 팀 이름"></div></fieldset>
+    <fieldset id="topicbox"><legend>문제 주제</legend><div class="row" id="topics"></div></fieldset>
+    <fieldset><legend>언제 끝낼까요?</legend><div class="row" id="goals"></div></fieldset>
+    <fieldset><legend>정답은 언제 볼까요?</legend><div class="row" id="peeks"></div></fieldset>
+    <p class="small" id="source" role="status"></p>
+    <button class="main" id="go">시작하기</button>
+  </form>
+</section>
+<section id="game" hidden>
+  <div class="bars" id="bars"></div>
+  <div class="table"><div class="hand t0" id="h0"></div><div class="stage" id="stage"></div><div class="hand t1" id="h1"></div></div>
+</section>
+</main>
+<dialog id="rules" aria-labelledby="rt"><h2 id="rt">규칙</h2>
+<ul><li>차례가 되면 질문을 읽고 답을 정해요. 답은 언제나 0부터 10 사이의 숫자예요.</li>
+<li>카드를 우리 팀 앞에 놓아요. 진짜 답은 아직 몰라요.</li>
+<li>두 팀이 번갈아 두 장씩 가져와요.</li>
+<li>세 번째 카드부터는 질문을 보고 패스할 수 있어요. 합이 21을 넘을 것 같을 때 해요.</li>
+<li>패스하면 그 판에서는 더 가져올 수 없어요. 그 질문은 상대 팀이 이어받아요.</li>
+<li>두 팀이 모두 패스하면 정답을 열고 더해요. 21을 넘지 않으면서 21에 가까운 팀이 이겨요.</li>
+<li>합이 같으면 함께 이기고, 둘 다 21을 넘으면 함께 져요.</li></ul>
+<h3>3점 먼저 얻기</h3>
+<ul><li>이긴 팀은 2점, 졌지만 21을 넘지 않은 팀은 1점, 21을 넘은 팀은 0점이에요.</li><li>3점을 먼저 얻으면 이겨요. 동점이면 한 판 더 해요.</li><li>정확히 21을 만들면 바로 최종 승리예요.</li></ul>
+<h3>이 화면에서 정한 것</h3>
+<ul><li>원래는 내 카드의 답을 상대 팀이 미리 봐요. 시작 화면에서 그 방법을 고를 수도 있어요.</li><li>둘째 판부터는 먼저 하는 팀을 번갈아 바꿔요.</li><li>두 팀이 모두 21이면 함께 2점을 얻고 이어서 해요.</li><li>한 판에 쓰는 카드 20장이 떨어지면 바로 정답을 열어요.</li></ul>
+<button type="button" class="main" id="close">닫기</button></dialog>
+<script>
+{
+/* 문제: [질문, 답(0~10), 설명, 주제] */
+let QUIZ=[
+  ["윷놀이에서 모가 나오면 말을 몇 칸 옮길까요?",5,"도 1칸, 개 2칸, 걸 3칸, 윷 4칸, 모 5칸이에요.","우리 생활"],
+  ["태극기에 그려진 괘는 모두 몇 개일까요?",4,"건, 곤, 감, 리예요.","우리 생활"],
+  ["훈민정음 28자 가운데 지금은 쓰지 않는 글자는 몇 자일까요?",4,"지금은 기본 글자 24자를 써요.","우리 생활"],
+  ["거문고의 줄은 몇 개일까요?",6,"가야금은 보통 12줄이에요.","우리 생활"],
+  ["해금의 줄은 몇 개일까요?",2,"두 줄 사이에 활을 넣어 소리를 내요.","우리 생활"],
+  ["사람들이 '고등어 한 손'을 달라고 해요. 고등어 몇 마리일까요?",2,"큰 것과 작은 것을 한 마리씩 묶어 한 손이라고 해요.","우리 생활"],
+  ["달걀 한 꾸러미는 몇 개일까요?",10,"예전에는 짚으로 열 개씩 묶었어요.","우리 생활"],
+  ["한양 도성의 사대문과 사소문을 합치면 문은 몇 개일까요?",8,"큰 문 네 개와 작은 문 네 개예요.","우리 생활"],
+  ["한글날은 10월 며칠일까요?",9,"10월 9일이에요.","우리 생활"],
+  ["칠월 칠석에 만나는 견우와 직녀, 음력 7월 며칠에 만날까요?",7,"음력 7월 7일이에요.","우리 생활"],
+  ["열두 띠 동물 가운데 고양이는 몇 마리일까요?",0,"우리나라의 열두 띠에는 고양이가 없어요.","우리 생활"],
+  ["열두 띠 동물 가운데 새는 몇 마리일까요?",1,"닭 하나뿐이에요.","우리 생활"],
+  ["현충일은 6월 며칠일까요?",6,"6월 6일이에요.","우리 생활"],
+  ["꽹과리, 징, 장구와 북으로 하는 사물놀이, 쇠로 만든 악기는 몇 가지일까요?",2,"꽹과리와 징이에요.","우리 생활"],
+  ["문어의 심장은 몇 개일까요?",3,"온몸에 피를 보내는 심장 하나와 아가미 심장 둘이 있어요.","몸과 동물"],
+  ["기린의 목뼈는 몇 개일까요?",7,"사람과 개수가 같고, 하나하나가 길어요.","몸과 동물"],
+  ["거미의 다리는 몇 개일까요?",8,"곤충은 여섯 개, 거미는 여덟 개예요.","몸과 동물"],
+  ["거미의 더듬이는 몇 개일까요?",0,"거미는 더듬이가 없어요.","몸과 동물"],
+  ["소의 위는 몇 개의 방으로 나뉠까요?",4,"그래서 먹은 풀을 되새김질해요.","몸과 동물"],
+  ["타조의 한쪽 발에는 발가락이 몇 개 있을까요?",2,"새 가운데 발가락이 두 개인 것은 타조뿐이에요.","몸과 동물"],
+  ["오징어의 다리는 긴 것까지 모두 몇 개일까요?",10,"짧은 다리 여덟 개와 긴 더듬이다리 두 개예요.","몸과 동물"],
+  ["꽃게의 다리는 집게발까지 모두 몇 개일까요?",10,"다섯 쌍이에요.","몸과 동물"],
+  ["파리의 날개는 몇 장일까요?",2,"뒷날개는 작게 변해서 균형을 잡는 데 써요.","몸과 동물"],
+  ["개미의 다리는 몇 개일까요?",6,"개미는 곤충이라 다리가 여섯 개예요.","몸과 동물"],
+  ["사랑니는 보통 많아야 몇 개까지 날까요?",4,"위아래 양쪽 끝에 하나씩이에요. 안 나는 사람도 있어요.","몸과 동물"],
+  ["어른의 앞니는 송곳니를 빼고 위아래 모두 몇 개일까요?",8,"위에 네 개, 아래에 네 개예요.","몸과 동물"],
+  ["고양이의 앞발 하나에는 발가락이 보통 몇 개 있을까요?",5,"뒷발에는 보통 네 개예요.","몸과 동물"],
+  ["낙타 가운데 단봉낙타의 혹은 몇 개일까요?",1,"쌍봉낙타는 두 개예요.","몸과 동물"],
+  ["야구에서 수비하는 팀은 모두 몇 명이 나가 있을까요?",9,"투수와 포수까지 아홉 명이에요.","놀이와 운동"],
+  ["올림픽 배구 경기에서 코트에 서는 선수는 한 팀에 몇 명일까요?",6,"비치발리볼은 두 명이에요.","놀이와 운동"],
+  ["볼링에서 처음에 세워진 핀은 몇 개일까요?",10,"열 개를 한 번에 쓰러뜨리면 스트라이크예요.","놀이와 운동"],
+  ["주사위에서 마주 보는 두 면의 눈을 더하면 몇일까요?",7,"1과 6, 2와 5, 3과 4가 마주 봐요.","놀이와 운동"],
+  ["체스에서 한 사람이 가진 폰은 몇 개일까요?",8,"맨 앞줄에 나란히 서 있어요.","놀이와 운동"],
+  ["장기에서 한 사람이 가진 졸(병)은 몇 개일까요?",5,"초나라는 졸, 한나라는 병이에요.","놀이와 운동"],
+  ["바둑판에 찍힌 점, 화점은 모두 몇 개일까요?",9,"가운데 점은 천원이라고 불러요.","놀이와 운동"],
+  ["테니스에서 '러브'는 몇 점일까요?",0,"0점을 러브라고 불러요.","놀이와 운동"],
+  ["4인조 컬링에서 한 팀이 한 엔드에 던지는 스톤은 몇 개일까요?",8,"네 사람이 두 개씩 던져요.","놀이와 운동"],
+  ["올림픽 핸드볼 경기에 뛰는 선수는 골키퍼까지 한 팀에 몇 명일까요?",7,"필드 선수 여섯 명과 골키퍼 한 명이에요.","놀이와 운동"],
+  ["탁구에서는 보통 서브를 몇 번씩 넣고 상대에게 넘길까요?",2,"10 대 10이 되면 한 번씩 번갈아 넣어요.","놀이와 운동"],
+  ["철인 3종 경기에서 물에 들어가는 종목은 몇 가지일까요?",1,"수영, 자전거, 달리기 가운데 수영이에요.","놀이와 운동"],
+  ["골프에서 파 5홀을 이글로 끝냈어요. 몇 번 쳤을까요?",3,"이글은 기준보다 두 번 적게 친 거예요.","놀이와 운동"],
+  ["농구 경기에서 코트에 서는 선수는 한 팀에 몇 명일까요?",5,"3 대 3 농구는 세 명이에요.","놀이와 운동"],
+  ["태양계의 행성은 몇 개일까요?",8,"명왕성은 2006년에 행성에서 빠졌어요.","세계와 과학"],
+  ["화성의 위성은 몇 개일까요?",2,"포보스와 데이모스예요.","세계와 과학"],
+  ["금성의 위성은 몇 개일까요?",0,"수성과 금성에는 위성이 없어요.","세계와 과학"],
+  ["1년 가운데 31일까지 있는 달은 몇 번일까요?",7,"1, 3, 5, 7, 8, 10, 12월이에요.","세계와 과학"],
+  ["피아노의 '도'부터 '시'까지 검은 건반은 몇 개일까요?",5,"두 개와 세 개로 나뉘어 있어요.","세계와 과학"],
+  ["점자 한 칸은 점 몇 개로 이루어질까요?",6,"세로로 세 개씩 두 줄이에요.","세계와 과학"],
+  ["독일과 땅으로 맞닿은 나라는 몇 곳일까요?",9,"덴마크, 폴란드, 체코, 오스트리아, 스위스, 프랑스, 룩셈부르크, 벨기에, 네덜란드예요.","세계와 과학"],
+  ["호주와 땅으로 맞닿은 나라는 몇 곳일까요?",0,"호주는 바다로 둘러싸여 있어요.","세계와 과학"],
+  ["미국과 땅으로 맞닿은 나라는 몇 곳일까요?",2,"캐나다와 멕시코예요.","세계와 과학"],
+  ["자유의 여신상 왕관에는 뾰족한 가지가 몇 개 있을까요?",7,"일곱 대륙이나 일곱 바다를 뜻한다고 알려져 있어요.","세계와 과학"],
+  ["햇빛이 지구까지 오는 데 약 몇 분 걸릴까요?",8,"약 8분 20초예요.","세계와 과학"],
+  ["다이아몬드의 모스 굳기는 몇일까요?",10,"모스 굳기는 1부터 10까지 있어요.","세계와 과학"],
+  ["중국 국기에는 별이 몇 개 있을까요?",5,"큰 별 하나와 작은 별 네 개예요.","세계와 과학"],
+  ["베트남 국기에는 별이 몇 개 있을까요?",1,"빨간 바탕에 노란 별이 하나 있어요.","세계와 과학"]
+];
+/*ENGINE*/
+const LIMIT=20;
+const sum=h=>h.reduce((s,k)=>s+k.c[1],0),guess=h=>h.reduce((s,k)=>s+k.g,0);
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function create(o,cards){return {...o,pool:shuffle(cards),hands:[[],[]],passed:[false,false],score:[0,0],first:0,turn:0,round:1,phase:'ask',opened:0,res:null}}
+const canPass=s=>s.phase==='ask'&&s.hands[s.turn].length>=2;
+const viewer=s=>1-s.turn;
+/* 상대 팀이 사람일 때만 답을 미리 보여 주는 단계를 거친다 */
+function take(s,g){
+  if(s.phase!=='ask'||!(g>=0&&g<=10))return;
+  s.hands[s.turn].push({c:s.pool.shift(),g});
+  if(s.peek&&!(s.cpu&&viewer(s)===1))s.phase='peek';else advance(s);
+}
+function advance(s){
+  const n=s.hands[0].length+s.hands[1].length;
+  if(n>=LIMIT||!s.pool.length){s.phase='show';return}
+  s.phase='ask';if(!s.passed[1-s.turn])s.turn=1-s.turn;
+}
+function pass(s){
+  if(!canPass(s))return;
+  s.passed[s.turn]=true;
+  if(s.passed[1-s.turn])s.phase='show';else s.turn=1-s.turn;
+}
+/* 두 팀의 카드를 한 장씩 번갈아 여는 순서 */
+function order(s){const o=[];for(let i=0;i<Math.max(s.hands[0].length,s.hands[1].length);i++)for(const t of [0,1])if(s.hands[t][i])o.push([t,i]);return o}
+function judge(a,b){
+  const v=[a,b],ok=v.map(x=>x<=21),win=!ok[0]&&!ok[1]?[]:ok[0]&&ok[1]?(a===b?[0,1]:[a>b?0:1]):[ok[0]?0:1];
+  return {v,win,pts:v.map((x,i)=>win.includes(i)?2:ok[i]?1:0),jack:win.length===1&&v[win[0]]===21};
+}
+function settle(s){
+  if(s.phase!=='show')return;
+  const r=judge(sum(s.hands[0]),sum(s.hands[1]));s.res=r;s.phase='end';
+  s.score=s.score.map((x,i)=>x+r.pts[i]);
+  const [a,b]=s.score;
+  r.champ=s.goal===1?null:r.jack?r.win[0]:Math.max(a,b)>=3&&a!==b?(a>b?0:1):null;
+  r.over=s.goal===1||r.champ!==null;
+}
+function nextRound(s){
+  if(s.phase!=='end'||s.res.over)return;
+  s.pool.push(...shuffle([...s.hands[0],...s.hands[1]].map(k=>k.c)));
+  s.hands=[[],[]];s.passed=[false,false];s.first=1-s.first;s.turn=s.first;s.round++;s.phase='ask';s.opened=0;s.res=null;
+}
+/* 컴퓨터는 절반쯤 맞히고, 틀리면 1~3만큼 빗나간다. 자기가 적은 답만 보고 정한다 */
+function think(s){
+  const a=s.pool[0][1],d=Math.random()<.5?0:(1+Math.floor(Math.random()*3))*(Math.random()<.5?-1:1),g=Math.max(0,Math.min(10,a+d)),t=guess(s.hands[s.turn]);
+  return {g,pass:canPass(s)&&(t+g>21||t>=20)};
+}
+/*/ENGINE*/
+const $=id=>document.getElementById(id);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const btn=(text,cls,f)=>{const b=el('button',cls,text);b.type='button';b.onclick=f;return b};
+const opt={cpu:false,goal:3,peek:false,topics:null};
+const NAMES=['빨강 팀','파랑 팀'];
+let S=null,sel=null,ticket=0;
+const KEY='blindjack1';
+function save(){try{S?sessionStorage.setItem(KEY,JSON.stringify(S)):sessionStorage.removeItem(KEY)}catch(e){}}
+
+/* ---------- 시작 화면 ---------- */
+const topicOf=q=>q[3]||'그 밖의 문제';
+const topics=()=>[...new Set(QUIZ.map(topicOf))];
+const picked=()=>QUIZ.filter(q=>!opt.topics||opt.topics.includes(topicOf(q)));
+function choose(box,list,on,click){
+  $(box).replaceChildren(...list.map(([v,t])=>{const b=btn(t,'',()=>{click(v);setup()});b.setAttribute('aria-pressed',on(v));return b}));
+}
+let notice='';
+function setup(){
+  const keep=document.activeElement?.closest?.('.row'),at=keep?[...keep.children].indexOf(document.activeElement):-1;
+  choose('kinds',[[false,'두 팀'],[true,'컴퓨터와 하기']],v=>v===opt.cpu,v=>{opt.cpu=v});
+  choose('goals',[[3,'3점 먼저'],[1,'한 판만']],v=>v===opt.goal,v=>{opt.goal=v});
+  choose('peeks',[[false,'마지막에 다 같이'],[true,'상대 팀은 미리']],v=>v===opt.peek,v=>{opt.peek=v});
+  const all=topics();$('topicbox').hidden=all.length<2;
+  choose('topics',[['','전체'],...all.map(t=>[t,t])],v=>v?!!opt.topics?.includes(v):!opt.topics,v=>{
+    if(!v){opt.topics=null;return}
+    const t=opt.topics||[],n=t.includes(v)?t.filter(x=>x!==v):[...t,v];opt.topics=n.length?n:null;
+  });
+  $('n0').placeholder=opt.cpu?'우리 팀':NAMES[0];$('n1').placeholder=opt.cpu?'컴퓨터':NAMES[1];
+  const n=picked().length;
+  $('source').textContent=(notice?notice+' ':'')+(n<10?`고른 문제가 ${n}개예요. 10개 이상 되도록 주제를 더 골라 주세요.`:`문제 ${n}개를 섞어서 써요.`);
+  $('go').disabled=n<10||loading;
+  if(at>=0)keep.children[at]?.focus();
+}
+let loading=false;
+$('form').onsubmit=e=>{
+  e.preventDefault();if($('go').disabled)return;
+  const names=[0,1].map(i=>$('n'+i).value.trim()||$('n'+i).placeholder);
+  if(names[0]===names[1])names[1]+=' 2';
+  S=create({names,cpu:opt.cpu,goal:opt.goal,peek:opt.peek},picked());
+  sel=null;show();scrollTo(0,0);
+};
+function home(){S=null;ticket++;save();show();setup();scrollTo(0,0)}
+
+/* ---------- 게임 화면 ---------- */
+const FACE=open=>`<svg class="face" viewBox="0 0 170 78" aria-hidden="true">${open?'<circle cx="55" cy="28" r="17" fill="#fff" stroke="#1b1816" stroke-width="6"/><circle cx="115" cy="28" r="17" fill="#fff" stroke="#1b1816" stroke-width="6"/><circle cx="58" cy="31" r="7" fill="#1b1816"/><circle cx="112" cy="31" r="7" fill="#1b1816"/>':'<path d="M134 22l34-14-9 20 10 12-36 2z" fill="#1b1816"/><path d="M14 12q71-14 142 0v34q-71-12-142 0z" fill="#1b1816"/><path d="M44 28q11-8 22 0M104 28q11-8 22 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'}<path d="M62 60q23 18 46 0" fill="none" stroke="#1b1816" stroke-width="6" stroke-linecap="round"/></svg>`;
+const opened=(t,i)=>S.phase==='end'||S.phase==='show'&&order(S).slice(0,S.opened).some(o=>o[0]===t&&o[1]===i);
+function bars(){
+  const real=S.phase==='show'||S.phase==='end';
+  const v=S.hands.map((h,t)=>real?sum(h.filter((k,i)=>opened(t,i))):guess(h));
+  if(!$('bars').children.length){
+    for(const t of [0,1]){const b=el('div','bar t'+t);b.append(el('span','name'),el('div','track'),el('span','num'));b.children[1].append(el('div','fill'));$('bars').append(b)}
+    const s=el('div','scale'),d=el('div');for(const n of [5,10,15,21]){const b=el('b','',n);b.style.left=n/28*100+'%';d.append(b)}
+    s.append(el('span','scale-l'),d);$('bars').append(s);
+  }
+  for(const t of [0,1]){const b=$('bars').children[t];b.children[0].textContent=S.names[t];b.querySelector('.fill').style.width=Math.min(v[t],28)/28*100+'%';b.children[2].textContent=v[t]}
+  $('bars').querySelector('.scale-l').textContent=real?'정답의 합':'생각한 합';
+}
+function hand(t){
+  const box=$('h'+t),h=el('h2');h.append(el('span','',S.names[t]));
+  h.append(el('span','',S.goal===3?S.score[t]+'점':S.passed[t]?'패스':''));
+  const list=el('ul');
+  S.hands[t].forEach((k,i)=>{
+    const o=opened(t,i),li=el('li',o?'open':''),d=el('div');li.append(k.c[0]);
+    d.append(el('span','','생각 '+k.g),el('span','mask',o?'정답 '+k.c[1]:'정답 ?'));li.append(d);list.append(li);
+  });
+  box.replaceChildren(h);
+  if(S.goal===3&&S.passed[t]&&S.phase!=='end')box.append(el('p','none','패스했어요.'));
+  if(S.hands[t].length)box.append(list);else box.append(el('p','none','아직 카드가 없어요.'));
+}
+function stage(){
+  const box=$('stage'),p=S.phase,t=S.turn,turn=el('div','turn'),body=el('div','body');
+  box.className='stage';turn.setAttribute('role','status');
+  const face=o=>body.insertAdjacentHTML('beforeend',FACE(o)),me=S.cpu&&t===1;
+  if(p==='ask'){
+    box.classList.add('t'+t);
+    turn.textContent=me?`${S.names[1]} 차례예요. 생각하고 있어요.`:`${S.names[t]} 차례! ${S.hands[t].length+1}번째 카드예요.`;
+    face(false);body.append(el('p','ask big',S.pool[0][0]));
+    const keys=el('div','keys'),ok=btn(sel===null?'답을 골라 주세요':`${sel}! 이 카드 가져오기`,'main',()=>{if(sel===null)return;const g=sel;sel=null;take(S,g);show(true)});
+    ok.disabled=sel===null||me;
+    for(let n=0;n<=10;n++){const b=btn(n,'',()=>{sel=n;stage();$('stage').querySelectorAll('.keys button')[n].focus()});b.setAttribute('aria-pressed',sel===n);b.disabled=me;keys.append(b)}
+    const acts=el('div','acts');acts.append(ok);
+    if(canPass(S)&&!me)acts.append(btn('패스하기','',()=>{sel=null;pass(S);show(true)}));
+    body.append(keys,acts);
+    if(!me)body.append(el('p','small',!canPass(S)?'두 장까지는 꼭 가져와요.':S.passed[1-t]?'상대 팀은 패스했어요. 패스할 때까지 계속 가져올 수 있어요.':'21을 넘을 것 같으면 패스하세요.'));
+  }else if(p==='peek'){
+    const k=S.hands[t].at(-1),solo=S.cpu;box.classList.add('t'+viewer(S));
+    turn.textContent=solo?`${S.names[0]}만 볼 수 있는 답이에요.`:`${S.names[viewer(S)]}만 보세요! 카드를 가져온 팀은 눈을 감아요.`;
+    face(false);body.append(el('p','ask big',k.c[0]));
+    const a=el('p','ans big','?'),b=btn('누르는 동안 답 보기','hold',null),on=()=>{a.textContent=k.c[1]},off=()=>{a.textContent='?'};
+    b.onpointerdown=on;b.onpointerup=b.onpointerleave=b.onpointercancel=b.onblur=off;b.oncontextmenu=e=>e.preventDefault();
+    b.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();on()}};b.onkeyup=off;
+    const acts=el('div','acts');acts.append(b,btn('다 봤어요','main',()=>{advance(S);show(true)}));body.append(a,acts);
+  }else if(p==='show'){
+    const o=order(S),n=S.opened,done=n>=o.length;
+    if(!n){turn.textContent='이제 눈가리개를 벗겨요!';face(false);body.append(el('p','ask big','카드를 한 장씩 열어 정답을 더해요.'))}
+    else{
+      const [w,i]=o[n-1],k=S.hands[w][i];box.classList.add('t'+w);
+      turn.textContent=`${S.names[w]}의 ${i+1}번째 카드 · ${k.g===k.c[1]?'맞혔어요!':'생각은 '+k.g}`;
+      face(true);body.append(el('p','ask big',k.c[0]),el('p','ans big',k.c[1]));if(k.c[2])body.append(el('p','',k.c[2]));
+    }
+    const acts=el('div','acts');
+    if(done)acts.append(btn('결과 보기','main',()=>{settle(S);show(true)}));
+    else acts.append(btn(n?'다음 카드 열기':'첫 카드 열기','main',()=>{S.opened++;show(true)}),btn('모두 열기','',()=>{S.opened=o.length;show(true)}));
+    body.append(acts);
+  }else{
+    const r=S.res,w=r.champ??(r.win.length===1?r.win[0]:null);if(w!==null)box.classList.add('t'+w);
+    turn.textContent=S.goal===3?`${S.round}번째 판 결과`:'결과';face(true);
+    body.append(el('p','ask big',r.champ!==null?(r.jack?`정확히 21! ${S.names[w]} 최종 승리!`:`${S.names[w]} 최종 승리!`):!r.win.length?'둘 다 21을 넘었어요. 함께 졌어요!':r.win.length===2?'합이 같아요. 함께 이겼어요!':`${S.names[w]} 승리!`));
+    for(const t of [0,1])body.append(el('p','',`${S.names[t]}: 합 ${r.v[t]}${r.v[t]>21?' (넘침)':''}${S.goal===3?`, 이번 판 ${r.pts[t]}점, 모두 ${S.score[t]}점`:''}`));
+    if(!r.over&&Math.max(...S.score)>=3)body.append(el('p','','점수가 같아서 한 판 더 해요.'));
+    const acts=el('div','acts');
+    acts.append(r.over?btn('같은 팀으로 다시 하기','main',()=>{const f=1-S.first,cards=[...S.pool,...S.hands.flat().map(k=>k.c)];S=create({names:S.names,cpu:S.cpu,goal:S.goal,peek:S.peek},cards);S.first=S.turn=f;show(true)}):btn('다음 판 하기','main',()=>{nextRound(S);show(true)}));
+    if(r.over)acts.append(btn('처음으로','',home));
+    body.append(acts);
+  }
+  box.replaceChildren(turn,body);
+}
+function show(moved){
+  const on=!!S;$('start').hidden=on;$('game').hidden=!on;$('quit').hidden=!on;
+  if(!on)return;
+  bars();hand(0);hand(1);stage();save();
+  if(moved)$('stage').querySelector('.main:not(:disabled),.keys button:not(:disabled)')?.focus({preventScroll:true});
+  const my=++ticket;
+  if(S.phase==='ask'&&S.cpu&&S.turn===1)setTimeout(()=>{
+    if(my!==ticket)return;
+    const m=think(S);
+    $('stage').querySelector('.turn').textContent=m.pass?`${S.names[1]}: 패스할게요!`:`${S.names[1]}: 제 생각은 ${m.g}!`;
+    if(!m.pass)$('stage').querySelectorAll('.keys button')[m.g].setAttribute('aria-pressed',true);
+    setTimeout(()=>{if(my!==ticket)return;m.pass?pass(S):take(S,m.g);show(true)},1500);
+  },1200);
+}
+$('help').onclick=()=>$('rules').showModal();$('close').onclick=()=>$('rules').close();
+/* 놀이 중에 잘못 눌러도 판이 사라지지 않게 두 번 눌러야 나간다 */
+let sure=0;
+$('quit').onclick=()=>{if(sure){clearTimeout(sure);sure=0;$('quit').textContent='처음으로';home();return}$('quit').textContent='한 번 더 누르면 끝나요';sure=setTimeout(()=>{sure=0;$('quit').textContent='처음으로'},3000)};
+try{const o=JSON.parse(sessionStorage.getItem(KEY));if(o?.hands&&o.pool)S=o}catch(e){}
+/* 구글 앱스스크립트에서 열리면 시트의 문제를 읽는다 */
+if(window.google?.script?.run){
+  loading=true;notice='시트에서 문제를 불러오고 있어요.';
+  google.script.run
+    .withSuccessHandler(d=>{
+      loading=false;
+      const bad=d?.skipped?.length?` 읽지 못한 줄: ${d.skipped.join(', ')}행. 질문이 있는지, 답이 0~10의 숫자인지 확인해 주세요.`:'';
+      if(d&&d.quiz.length>=10){QUIZ=d.quiz;opt.topics=null;notice='시트의 문제를 읽었어요.'+bad}
+      else notice='시트에 쓸 수 있는 문제가 10개보다 적어 기본 문제로 해요.'+bad;
+      setup();
+    })
+    .withFailureHandler(()=>{loading=false;notice='시트를 읽지 못해 기본 문제로 해요.';setup()})
+    .getQuiz();
+}
+setup();show();
+}
+</script>
+</body>
+</html>

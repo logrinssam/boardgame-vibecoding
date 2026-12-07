@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전통시장 한 바퀴</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
+<style>
+/* 시장 골목: 줄무늬 천막 아래 늘어선 가게가 곧 말판. 시니어용으로 글자와 버튼을 크게 */
+:root{color-scheme:light;--bg:#f6b73c;--ink:#3b1d12;--red:#c8321f;--green:#1f6f4a;--paper:#fffaf0}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:22px/1.5 "Gowun Dodum","Malgun Gothic",sans-serif;word-break:keep-all}
+h1,h2,button,.turn,.n{font-family:Jua,"Malgun Gothic",sans-serif;font-weight:400;line-height:1.2}
+h1,h2,p{margin:0}
+.awn{height:34px;background:repeating-linear-gradient(90deg,var(--red) 0 34px,#fff 34px 68px);border-bottom:5px solid #8d2114}
+.wrap{max-width:1180px;margin:auto;padding:16px 16px 36px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+h1{font-size:40px;margin-right:auto}
+button{font-size:24px;min-height:64px;padding:10px 22px;border:0;border-radius:16px;background:var(--paper);color:var(--ink);cursor:pointer}
+button.main{background:var(--red);color:#fff}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:5px solid #1d4ed8;outline-offset:2px}
+.start{background:var(--paper);border-radius:26px;padding:28px;max-width:720px;margin:auto}
+.start h2,dialog h2{font-size:32px;margin-bottom:10px}
+.count{display:flex;gap:10px;margin:16px 0}
+.count button{flex:1;background:#fbe3b4}
+.count button[aria-pressed=true]{background:var(--green);color:#fff}
+.names{display:grid;gap:10px;margin-bottom:18px}
+.names label{display:grid;grid-template-columns:48px 1fr;gap:10px;align-items:center}
+.names svg{width:48px;height:48px}
+input{width:100%;font:24px "Gowun Dodum",sans-serif;min-height:60px;border:3px solid #b98a3a;border-radius:14px;padding:6px 16px;background:#fff;color:var(--ink)}
+.start .main{width:100%}
+.note{font-size:19px;margin-top:12px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px}
+.board{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:10px}
+.shop{position:relative;border-radius:14px;background:var(--paper);aspect-ratio:1;overflow:hidden;display:grid;place-items:center;padding-top:20%}
+.shop::before{content:"";position:absolute;inset:0 0 auto;height:22%;background:repeating-linear-gradient(90deg,var(--a) 0 16.66%,#fff 16.66% 33.33%)}
+.shop .pic{font-size:clamp(26px,4.2vw,52px);line-height:1}
+.shop .n{position:absolute;left:8px;bottom:3px;font-size:20px}
+.shop .go{position:absolute;right:8px;bottom:3px;font-size:20px;color:#7a4a2a}
+.shop.gift{background:#ffe1d6}
+.shop.end{background:var(--green);color:#fff}
+.shop.on{box-shadow:0 0 0 6px #1d4ed8}
+.men{position:absolute;inset:18% 2% 2%;display:flex;flex-wrap:wrap;align-content:center;justify-content:center}
+.men svg{width:48%;height:auto}
+.men svg:only-child{width:76%}
+.side{background:var(--paper);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:14px;text-align:center}
+.turn{font-size:30px}
+.die{width:120px;height:120px;margin:auto}
+.msg{min-height:3em}
+.teams{display:grid;gap:8px;text-align:left;font-size:20px}
+.teams div{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;border-radius:12px;padding:4px 8px}
+.teams .now{background:#fbe3b4}
+.teams svg{width:34px}
+.teams span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+dialog{border:0;border-radius:26px;padding:28px;width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 20px);background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:#3b1d12b8}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}
+.opts button{background:#fbe3b4;min-height:76px}
+.opts button:disabled{opacity:1}
+.opts .ok{background:var(--green);color:#fff}
+.opts .no{background:#e9b7ac}
+.big{font-size:30px;font-family:Jua,sans-serif}
+#dlg .main{width:100%;margin-top:14px}
+@media(max-width:820px){.game{grid-template-columns:minmax(0,1fr)}.side{order:-1;display:grid;grid-template-columns:84px minmax(0,1fr);gap:6px 14px;padding:14px;text-align:left}.die{width:84px;height:84px;grid-row:1/3;grid-column:1}.side .main,.teams{grid-column:1/3}.teams{grid-template-columns:1fr 1fr}.turn{font-size:26px}.msg{font-size:20px;min-height:3em;line-height:1.4}h1{font-size:34px}.shop .pic{font-size:34px}.board{gap:7px}}
+@media(max-width:520px){.opts{grid-template-columns:1fr}.opts button{min-height:62px}.start,dialog{padding:20px}.big{font-size:26px}}
+@media(max-width:520px){h1{flex-basis:100%}header button{flex:1}}
+</style>
+</head>
+<body>
+<div class="awn"></div>
+<div class="wrap">
+<header><h1>전통시장 한 바퀴</h1><button type="button" id="help">규칙</button><button type="button" id="again" hidden>처음으로</button></header>
+<section class="start" id="start">
+  <h2>몇 팀이 장을 볼까요?</h2>
+  <div class="count" id="count"></div>
+  <div class="names" id="names"></div>
+  <button type="button" class="main" id="go">장 보러 가기</button>
+  <p class="note" id="source"></p>
+</section>
+<main class="game" id="game" hidden>
+  <div class="board" id="board"></div>
+  <section class="side">
+    <div class="die" id="die"></div>
+    <p class="turn" id="turn"></p>
+    <p class="msg" id="msg" role="status"></p>
+    <button type="button" class="main" id="roll">주사위 굴리기</button>
+    <div class="teams" id="teams"></div>
+  </section>
+</main>
+</div>
+<dialog id="dlg"><h2 id="dt"></h2><p class="big" id="dq"></p><div class="opts" id="opts"></div><p id="dr" role="status"></p><button type="button" class="main" id="ok">계속하기</button></dialog>
+<script>
+{
+/* ===== 문제: 구글시트에 연결하면 시트의 '게임자료' 탭이 대신 쓰여요 =====
+   [문제, 보기1, 보기2, 보기3, 보기4, 정답번호, 해설] */
+let QUIZ=[
+  ["김장할 때 배추를 절이는 데 쓰는 것은?","설탕","소금","식초","참기름",2,"소금에 절이면 배추의 물기가 빠져요."],
+  ["참기름은 무엇으로 짤까요?","참깨","들깨","콩","땅콩",1,"들깨로 짠 기름은 들기름이에요."],
+  ["두부를 만드는 재료는?","쌀","감자","콩","밀",3,"콩을 갈아 만든 콩물을 굳혀요."],
+  ["떡국에 썰어 넣는 떡은?","인절미","시루떡","송편","가래떡",4,"길게 뽑은 가래떡을 어슷하게 썰어요."],
+  ["동짓날에 먹는 음식은?","팥죽","송편","떡국","삼계탕",1,"붉은 팥이 나쁜 기운을 막는다고 여겼어요."],
+  ["정월 대보름에 깨물어 먹는 것은?","엿","부럼","약과","곶감",2,"호두, 땅콩, 밤 같은 부럼을 깨물어요."],
+  ["추석에 빚는 떡은?","백설기","가래떡","송편","경단",3,"솔잎을 깔고 쪄서 송편이라고 해요."],
+  ["명태를 말린 것은?","굴비","과메기","멸치","북어",4,"말린 명태를 북어라고 해요."],
+  ["조기를 소금에 절여 말린 것은?","굴비","북어","자반","황태",1,"전남 영광의 굴비가 유명해요."],
+  ["고등어 한 손은 몇 마리일까요?","1마리","2마리","5마리","10마리",2,"큰 것과 작은 것을 합쳐 2마리예요."],
+  ["북어 한 쾌는 몇 마리일까요?","5마리","10마리","20마리","50마리",3,"북어는 20마리를 한 쾌로 세요."],
+  ["마른오징어 한 축은 몇 마리일까요?","5마리","10마리","12마리","20마리",4,"오징어는 20마리를 한 축으로 세요."],
+  ["마늘 한 접은 몇 개일까요?","100개","50개","30개","10개",1,"채소나 과일 100개를 한 접이라고 해요."],
+  ["달걀 한 판은 몇 개일까요?","20개","30개","40개","50개",2,"한 줄은 10개, 한 판은 30개예요."],
+  ["김 한 톳은 몇 장일까요?","10장","50장","100장","200장",3,"김은 100장을 한 톳으로 세요."],
+  ["물건값을 깎는 일을 뜻하는 말은?","외상","덤","도매","에누리",4,"에누리는 순우리말이에요."],
+  ["산 물건에 조금 더 얹어 주는 것은?","덤","외상","거스름돈","도매",1,"덤은 시장 인심이지요."],
+  ["닷새마다 열리는 장은?","삼일장","오일장","칠일장","보름장",2,"5일에 한 번 서서 오일장이에요."],
+  ["인절미에 흔히 묻히는 것은?","고춧가루","밀가루","콩고물","소금",3,"볶은 콩을 빻은 가루예요."],
+  ["생일에 주로 먹는 국은?","콩나물국","뭇국","북엇국","미역국",4,"아이를 낳은 뒤에도 미역국을 먹어요."]
+];
+const PICS=['🚩','🥬','🐟','🍎','🎁','🌶️','🧄','🥚','🍡','🎁','🥕','🦑','🍠','🧅','🎁','🍐','🫘','🥔','🍲','🎁','🌽','🍊','🍚','🏠'];
+const GIFTS=[['덤을 받았어요! 앞으로 2칸 가요.',2],['지름길을 찾았어요! 앞으로 3칸 가요.',3],['단골손님이네요! 한 번 더 굴려요.',0]];
+/* ================================================================== */
+const $=id=>document.getElementById(id),LAST=PICS.length-1;
+const COL=['#c8321f','#1d5fc4','#1f7a4d','#7a3fa8'],AWN=['#c8321f','#1f6f4a','#1d5fc4'];
+const man=(i)=>`<svg viewBox="0 0 100 104" aria-hidden="true"><path d="M50 6a17 17 0 0 1 15 25c10 4 27 11 27 21 0 8-10 8-20 7 3 10 14 24 14 32 0 4-3 5-7 5H21c-4 0-7-1-7-5 0-8 11-22 14-32-10 1-20 1-20-7 0-10 17-17 27-21A17 17 0 0 1 50 6z" fill="${COL[i]}" stroke="#fff" stroke-width="5"/><text x="50" y="76" text-anchor="middle" font-size="34" font-weight="700" fill="#fff" font-family="sans-serif">${i+1}</text></svg>`;
+const PIP={1:[[50,50]],2:[[28,28],[72,72]],3:[[26,26],[50,50],[74,74]],4:[[28,28],[72,28],[28,72],[72,72]],5:[[26,26],[74,26],[50,50],[26,74],[74,74]],6:[[28,24],[72,24],[28,50],[72,50],[28,76],[72,76]]};
+const die=n=>{$('die').innerHTML=`<svg viewBox="-3 -3 106 112" role="img" aria-label="주사위 ${n}"><rect x="0" y="7" width="100" height="100" rx="22" fill="#c79b55"/><rect width="100" height="100" rx="22" fill="#fff" stroke="#3b1d12" stroke-width="4"/>${PIP[n].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="10" fill="${n===1?'#c8321f':'#3b1d12'}"/>`).join('')}</svg>`};
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),narrow=matchMedia('(max-width:820px)');
+let teams=2,names=['1팀','2팀','3팀','4팀'],pos=[],now=0,deck=[],run=0;
+
+function setup(){
+  $('count').replaceChildren(...[2,3,4].map(n=>{const b=document.createElement('button');b.type='button';b.textContent=n+'팀';b.setAttribute('aria-pressed',n===teams);b.onclick=()=>{teams=n;setup()};return b}));
+  $('names').replaceChildren(...names.slice(0,teams).map((v,i)=>{const l=document.createElement('label');l.innerHTML=man(i);const p=document.createElement('input');p.value=v;p.maxLength=8;p.setAttribute('aria-label',i+1+'팀 이름');p.oninput=()=>{names[i]=p.value};l.append(p);return l}));
+}
+function draw(){
+  const cols=narrow.matches?4:6,rows=Math.ceil(PICS.length/cols);
+  $('board').style.setProperty('--cols',cols);
+  $('board').replaceChildren(...PICS.map((p,i)=>{
+    const d=document.createElement('div'),r=Math.floor(i/cols),c=r%2?cols-1-i%cols:i%cols,turn=i%cols===cols-1;
+    d.className='shop'+(p==='🎁'?' gift':'')+(i===LAST?' end':'')+(i===pos[now]?' on':'');
+    d.style.cssText=`grid-row:${r+1};grid-column:${c+1};--a:${AWN[i%3]}`;
+    const here=pos.map((x,k)=>x===i?k:-1).filter(k=>k>=0);
+    d.innerHTML=`<span class="pic">${p}</span><span class="n">${i===0?'출발':i===LAST?'도착':i}</span>${i<LAST?`<span class="go">${turn?'↓':r%2?'←':'→'}</span>`:''}<div class="men">${here.map(man).join('')}</div>`;
+    return d;
+  }));
+  $('turn').textContent=nameOf(now)+' 차례';$('turn').style.color=COL[now];
+  $('teams').replaceChildren(...pos.map((x,i)=>{const d=document.createElement('div');d.className=i===now?'now':'';d.innerHTML=man(i);const s=document.createElement('span');s.textContent=nameOf(i);const b=document.createElement('b');b.textContent=x===LAST?'도착':x+'칸';d.append(s,b);return d}));
+}
+const nameOf=i=>names[i].trim()||i+1+'팀';
+async function move(n){
+  const me=run;
+  for(let k=Math.abs(n);k>0;k--){const to=pos[now]+Math.sign(n);if(to<0||to>LAST)break;pos[now]=to;draw();await wait(300);if(me!==run)return}
+}
+function ask(title,text,choices,answer,why){
+  return new Promise(done=>{
+    $('dt').textContent=title;$('dq').textContent=text;$('dr').textContent='';$('ok').hidden=!!choices;$('ok').textContent='계속하기';
+    let right=true;
+    $('opts').hidden=!choices;
+    $('opts').replaceChildren(...(choices||[]).map((c,i)=>{const b=document.createElement('button');b.type='button';b.textContent=c;b.onclick=()=>{
+      right=i===answer;[...$('opts').children].forEach((x,k)=>{x.disabled=true;if(k===answer)x.className='ok';else if(k===i)x.className='no'});
+      $('dr').textContent=(right?'맞았어요! ':'아쉬워요. 2칸 뒤로 가요. ')+(why||'');$('ok').hidden=false;$('ok').focus()};return b}));
+    $('ok').onclick=()=>{$('dlg').close();done(right)};
+    $('dlg').oncancel=e=>e.preventDefault();
+    $('dlg').showModal();
+  });
+}
+async function turn(){
+  const me=run;$('roll').disabled=$('help').disabled=true;let n=1;
+  for(let i=0;i<9;i++){n=1+Math.floor(Math.random()*6);die(n);await wait(80)}
+  if(me!==run)return;
+  $('msg').textContent=n+([1,3,6].includes(n)?'이':'가')+' 나왔어요.';
+  await move(n);if(me!==run)return;
+  let more=false;
+  if(pos[now]<LAST&&PICS[pos[now]]==='🎁'){
+    const g=GIFTS[Math.floor(Math.random()*GIFTS.length)];
+    await ask('덤 칸',g[0]);if(me!==run)return;
+    if(g[1])await move(g[1]);else more=true;
+  }else if(pos[now]<LAST){
+    if(!deck.length)deck=[...QUIZ].sort(()=>Math.random()-.5);
+    const q=deck.pop(),ch=q.slice(1,5).map((t,i)=>[t,i+1]).filter(c=>c[0]);
+    const ok=await ask(nameOf(now)+' 문제',q[0],ch.map(c=>c[0]),ch.findIndex(c=>c[1]===Number(q[5])),q[6]);
+    if(me!==run)return;
+    if(!ok)await move(-2);
+  }
+  if(me!==run)return;
+  if(pos[now]===LAST){$('msg').textContent='';await ask(nameOf(now)+' 승리!','장을 다 보고 제일 먼저 집에 도착했어요.');if(me===run)home();return}
+  if(!more)now=(now+1)%teams;
+  draw();$('msg').textContent=more?'한 번 더 굴리세요.':'주사위를 굴리세요.';$('roll').disabled=$('help').disabled=false;$('roll').focus({preventScroll:true});
+}
+function home(){run++;$('help').disabled=false;$('game').hidden=true;$('again').hidden=true;$('start').hidden=false;setup()}
+$('go').onclick=()=>{run++;pos=Array(teams).fill(0);now=0;deck=[];$('start').hidden=true;$('game').hidden=false;$('again').hidden=false;die(1);draw();$('msg').textContent='주사위를 굴리세요.';$('roll').disabled=false};
+$('roll').onclick=turn;
+$('again').onclick=home;
+$('help').onclick=()=>ask('하는 법','주사위를 굴려 나온 수만큼 가요. 가게에 멈추면 문제를 풀어요. 틀리면 2칸 뒤로 가고, 뒤로 간 칸에서는 문제를 풀지 않아요. 선물 칸에서는 덤을 받아요. 집에 먼저 도착한 팀이 이겨요.');
+narrow.addEventListener('change',()=>{if(!$('game').hidden)draw()});
+$('source').textContent='문제 '+QUIZ.length+'개가 들어 있어요.';
+setup();
+/* 구글 앱스스크립트에서 열리면 시트의 문제를 읽는다 */
+if(window.google?.script?.run){
+  $('go').disabled=true;$('source').textContent='시트에서 문제를 불러오고 있어요.';
+  google.script.run
+    .withSuccessHandler(d=>{
+      $('go').disabled=false;const q=d?.quiz||[],bad=d?.skipped?.length?` 빠진 줄이 있어요: ${d.skipped.join(', ')}행. 문제, 보기, 정답번호를 확인해 주세요.`:'';
+      if(q.length)QUIZ=q;
+      $('source').textContent=(q.length?`시트의 문제 ${q.length}개로 해요.`:'시트에 쓸 수 있는 문제가 없어 기본 문제로 해요.')+bad;
+    })
+    .withFailureHandler(()=>{$('go').disabled=false;$('source').textContent='시트를 읽지 못해 기본 문제로 해요.'})
+    .getQuestions();
+}
+}
+</script>
+</body>
+</html>
