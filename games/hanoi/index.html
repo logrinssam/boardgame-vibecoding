@@ -6,7 +6,7 @@
 <title>하노이의 탑</title>
 <link rel="preload" href="pretendard.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-/* Pretendard에서 이 화면에 쓰는 글자만 남긴 글꼴. 글을 고치면 다시 만들어야 한다 */
+/* Pretendard에서 이 화면의 글자와 자주 쓰는 한글 2350자만 남긴 글꼴. 새 글자를 쓰면 다시 만들어야 한다 */
 @font-face{font-family:"Hanoi Pretendard";src:url(pretendard.woff2) format("woff2");font-weight:45 920;font-display:swap}
 /* VOICE 손으로 만지는 나무 장난감
    IDEA 창가 책상 위의 링 쌓기 나무 교구
@@ -107,6 +107,36 @@ dialog p{color:var(--soft);margin-bottom:18px}
   .bar{justify-content:center}.btn{padding:8px 11px;font-size:14px}.btn .t{display:none}.btn.keep .t{display:inline}
   .seg button{width:36px}
 }
+/* 랭킹 모드 (?rank) */
+.rank{display:none}
+body.ranked main{max-width:1320px;grid-template-columns:minmax(0,1fr) 340px;align-items:start}
+body.ranked .top,body.ranked .keys{grid-column:1/-1}
+body.ranked .rank{display:grid;grid-column:2;grid-row:2/4;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px;box-shadow:0 1px 2px #2d23460d,0 16px 40px -20px #2d234640}
+body.ranked .seg,body.ranked #undo,body.ranked #hint,body.ranked #auto,body.ranked #more{display:none}
+.rank-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rank h2{font-size:22px;font-weight:800}
+.prize{background:#fff6dc;border-radius:14px;padding:10px 12px;font-size:14px;font-weight:600;color:#7a5a12}
+.me{font-size:14px;color:var(--soft);display:flex;gap:8px;align-items:center;justify-content:space-between}
+.me b{color:var(--ink)}
+.link{border:0;background:none;color:var(--accent);font:inherit;font-weight:700;cursor:pointer;padding:4px}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:min(60vh,520px);overflow:auto}
+.list li{display:grid;grid-template-columns:30px 1fr auto;gap:2px 10px;align-items:center;padding:8px 10px;border-radius:12px}
+.list li:nth-child(odd){background:#f7f4fd}
+.list li.mine{background:#ece6ff;box-shadow:inset 0 0 0 2px #5b45c455}
+.list .no{grid-row:1/3;font-weight:800;font-size:18px;text-align:center;color:var(--soft);font-variant-numeric:tabular-nums}
+.list li:first-child .no{color:#d49a12}
+.list .who{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .mv{font-weight:800;font-variant-numeric:tabular-nums}
+.list .sm{grid-column:2/4;font-size:12.5px;color:var(--soft);font-variant-numeric:tabular-nums}
+.list .perfect{font-size:11px;font-weight:800;color:#fff;background:var(--ok);border-radius:99px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+.empty{color:var(--soft);font-size:14px;padding:8px 2px}
+.rank-note{font-size:13px;color:var(--soft)}
+#nameDlg label{display:grid;gap:6px;font-weight:700;margin:14px 0 0}
+#nameDlg label small{font-weight:500;color:var(--soft);font-size:13px}
+#nameDlg button{margin-top:20px}
+#nameDlg input{font:inherit;font-size:18px;padding:10px 12px;border:1px solid #cfc4ee;border-radius:12px}
+#nameDlg input:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+@media(max-width:980px){body.ranked main{grid-template-columns:1fr}body.ranked .rank{grid-column:auto;grid-row:auto}}
 @media(prefers-reduced-motion:reduce){.ring{transition:none}.ring.no,.win,.win>div,.stat.best.new b{animation:none}}
 </style>
 </head>
@@ -127,6 +157,13 @@ dialog p{color:var(--soft);margin-bottom:18px}
   </div>
   <div class="say" id="say"><span id="msg" role="status"></span></div>
 </section>
+<aside class="rank" id="rankBox" aria-labelledby="rankT">
+  <div class="rank-head"><h2 id="rankT">랭킹</h2><button type="button" class="link" id="reload">새로고침</button></div>
+  <p class="prize">링 5개를 가장 적은 31번으로, 가장 먼저 끝낸 분께 스타벅스 기프티콘을 드려요.</p>
+  <p class="me"><span>내 닉네임 <b id="meName"></b></span><button type="button" class="link" id="rename">바꾸기</button></p>
+  <ol class="list" id="list"></ol>
+  <p class="rank-note">적은 횟수가 위, 횟수가 같으면 먼저 끝낸 분이 위예요. 한 사람은 가장 좋은 기록 하나만 보여요. 20초쯤마다 저절로 새로 고쳐져요.</p>
+</aside>
 <div class="bar">
   <div class="seg" role="group" aria-label="링 개수"><span>링</span><div id="sizes"></div></div>
   <div class="row">
@@ -145,6 +182,11 @@ dialog p{color:var(--soft);margin-bottom:18px}
 <ul><li>왼쪽 기둥의 링을 모두 오른쪽 기둥으로 옮겨요.</li><li>한 번에 맨 위의 링 하나만 옮길 수 있어요.</li><li>큰 링은 작은 링 위에 올릴 수 없어요.</li><li>링을 끌어서 옮기거나, 기둥을 누른 다음 옮길 기둥을 눌러요.</li><li>첫 링을 옮기면 시간이 흘러요. 적은 횟수가 먼저, 횟수가 같으면 빠른 시간이 최고 기록이에요.</li><li>힌트나 풀이 보기를 쓰면 기록에 남지 않아요.</li></ul>
 <p>링이 하나 늘면 가장 적은 횟수는 두 배보다 하나 많아져요. 링 3개는 7번, 4개는 15번, 5개는 31번이에요.</p>
 <button type="button" class="btn main" id="close">닫기</button></dialog>
+<dialog id="nameDlg" aria-labelledby="nt"><form method="dialog" id="nameForm"><h2 id="nt">랭킹 도전</h2>
+<p>링 5개로 도전해요. 힌트, 풀이 보기, 되돌리기는 쓸 수 없고, 다 옮기면 기록이 바로 올라가요. 시간은 첫 링을 옮길 때부터 재요.</p>
+<label>닉네임 <small>랭킹에 보여요</small><input id="nickIn" maxlength="16" required autocomplete="nickname" placeholder="예: 하노이장인"></label>
+<label>이름 <small>강사님만 봐요. 기프티콘을 드릴 때 써요</small><input id="nameIn" maxlength="20" required autocomplete="name" placeholder="예: 김하노"></label>
+<button type="submit" class="btn main">도전 시작</button></form></dialog>
 <script>
 {
 /*ENGINE*/
@@ -166,8 +208,12 @@ const $=id=>document.getElementById(id),NAME=['왼쪽','가운데','오른쪽'];
 /* 링 색과 그 위 숫자 색 */
 const COL=[['#e5636b','#fff'],['#f0954a','#fff'],['#e8c14a','#5a4410'],['#5bb87a','#fff'],['#4a9fd4','#fff'],['#6f6fd8','#fff'],['#b065c6','#fff']];
 const read=(box,k)=>{try{return JSON.parse(window[box].getItem(k))}catch(e){return null}},write=(box,k,v)=>{try{window[box].setItem(k,JSON.stringify(v))}catch(e){}};
+/* 랭킹 모드: 주소에 ?rank. 기록은 선생님 구글 시트의 Apps Script로 보낸다 */
+const RANK=new URLSearchParams(location.search).has('rank');
+const RANK_URL='https://script.google.com/macros/s/AKfycbxPf884uDtd9atAdbA20R18knO7X4-PGIJQhre5RX1yQbYOu7ymXlSJv9hpbf7I-zhwAQ/exec';
+let rankMsg='';
 let S=fresh(5),sel=null,best=read('localStorage','hanoi-best')||{},timer=0,press=null,t0=0,tick=0,tip=null,sound=read('localStorage','hanoi-sound')!==false,AC=null;
-{const o=read('sessionStorage','hanoi-now');if(o&&o.n>=3&&o.n<=7&&Array.isArray(o.at)&&o.at.length===o.n&&Array.isArray(o.log)){S=o;S.ms=+o.ms||0}}
+if(!RANK){const o=read('sessionStorage','hanoi-now');if(o&&o.n>=3&&o.n<=7&&Array.isArray(o.at)&&o.at.length===o.n&&Array.isArray(o.log)){S=o;S.ms=+o.ms||0}}
 /* 예전 기록은 횟수만 있었다 */
 for(const k in best)if(typeof best[k]==='number')best[k]={m:best[k],t:null};
 const sec=ms=>(ms/1000).toFixed(1);
@@ -204,25 +250,26 @@ function draw(text,warn){
   }
   const min=2**S.n-1,win=done(S),t=sec(now()),m=S.log.length,perfect=m===min;
   $('moves').textContent=m;$('min').textContent=min;$('best').textContent=recText(best[S.n]);clock();
-  $('undo').disabled=!m||win||!!timer;$('hint').disabled=win||!!timer;$('auto').disabled=win;$('autoT').textContent=timer?'멈추기':'풀이 보기';
+  $('undo').disabled=RANK||!m||win||!!timer;$('hint').disabled=RANK||win||!!timer;$('auto').disabled=RANK||win;$('autoT').textContent=timer?'멈추기':'풀이 보기';
   $('win').hidden=!win;$('more').hidden=S.n>=7;
   if(win){
     const b=$('badge');b.hidden=S.helped||(!S.rec&&!perfect);b.textContent=S.rec?'새 최고 기록':'가장 적은 횟수';b.classList.toggle('gold',!!S.rec);
     $('winTitle').textContent=S.helped?'다 옮겼어요':perfect?'완벽해요!':'완성!';
     $('winText').textContent=`${m}번 · ${t}초`;
-    $('winNote').textContent=S.helped?'이번엔 힌트 없이 도전해 보세요.':perfect?(S.n<7?'링을 하나 늘려 볼까요?':'최고 난도를 완벽하게 풀었어요.'):`${m-min}번 더 줄일 수 있어요. 가장 적은 횟수는 ${min}번이에요.`;
+    $('winNote').textContent=RANK&&rankMsg?rankMsg:S.helped?'이번엔 힌트 없이 도전해 보세요.':perfect?(S.n<7?'링을 하나 늘려 볼까요?':'최고 난도를 완벽하게 풀었어요.'):`${m-min}번 더 줄일 수 있어요. 가장 적은 횟수는 ${min}번이에요.`;
   }
   $('msg').textContent=win?`${$('winTitle').textContent} ${m}번, ${t}초. ${$('winNote').textContent}`:text||(sel!==null?'어느 기둥으로 옮길까요? 빛나는 기둥에 놓을 수 있어요.':m?'링을 모두 오른쪽 기둥으로 옮겨요.':'링을 눌러 들고, 옮길 기둥을 눌러요. 큰 링은 작은 링 위에 올릴 수 없어요.');
   $('say').classList.toggle('warn',!!warn);
   for(const b of $('sizes').children)b.setAttribute('aria-pressed',+b.textContent===S.n);
   $('sound').setAttribute('aria-pressed',sound);$('wave').style.display=sound?'':'none';
-  write('sessionStorage','hanoi-now',{...S,ms:now()});
+  if(!RANK)write('sessionStorage','hanoi-now',{...S,ms:now()});
 }
 function step(a,b){
   const k=top(S,a),ok=move(S,a,b);
   if(ok){tip=null;run();beep(700-k*55)}
   if(ok&&done(S)){
     stop();pause();const r={m:S.log.length,t:S.ms};S.rec=!S.helped&&better(r,best[S.n]);
+    if(RANK)submit();
     if(S.rec){best[S.n]=r;write('localStorage','hanoi-best',best);const x=$('bestBox');x.classList.remove('new');void x.offsetWidth;x.classList.add('new')}
     [523,659,784,1047].forEach((f,i)=>beep(f,.22,'triangle',.1,.12+i*.1));
   }
@@ -236,11 +283,11 @@ function put(b){
 }
 function lift(p){if(top(S,p)<0){draw('빈 기둥이에요. 링이 있는 기둥을 고르세요.',true);return false}sel=p;beep(440,.05,'sine',.06);draw();return true}
 function stop(){clearInterval(timer);timer=0}
-function start(n){stop();pause();t0=0;sel=null;tip=null;S=fresh(n);build();draw()}
+function start(n){stop();pause();t0=0;rankMsg='';sel=null;tip=null;S=fresh(n);build();draw()}
 const pegAt=x=>{const r=board.getBoundingClientRect();return Math.max(0,Math.min(2,Math.floor((x-r.left)/r.width*3)))};
 pegs.forEach((b,i)=>{
   b.onpointerdown=e=>{
-    if(e.button||done(S)||press)return;
+    if(e.button||done(S)||press||(RANK&&!ready()))return;
     if(timer){stop();draw()}
     const first=sel===null;if(first&&!lift(i))return;
     press={id:e.pointerId,x:e.clientX,y:e.clientY,first,far:false};try{b.setPointerCapture(e.pointerId)}catch(err){}
@@ -265,7 +312,7 @@ for(let n=3;n<=7;n++){const b=document.createElement('button');b.type='button';b
 $('undo').onclick=()=>{sel=null;tip=null;undo(S);draw()};
 /* 1, 2, 3은 기둥, Ctrl+Z는 되돌리기, Esc는 내려놓기 */
 document.addEventListener('keydown',e=>{
-  if($('rules').open||e.altKey)return;
+  if($('rules').open||$('nameDlg').open||e.altKey)return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){if(!$('undo').disabled){e.preventDefault();$('undo').click()}return}
   if(e.ctrlKey||e.metaKey)return;
   if(e.key==='Escape'&&sel!==null){sel=null;draw();return}
@@ -283,6 +330,59 @@ if(!document.documentElement.requestFullscreen)$('full').hidden=true;
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});
 $('help').onclick=()=>$('rules').showModal();$('close').onclick=()=>$('rules').close();
 const ro=new ResizeObserver(()=>{if(!press)draw($('msg').textContent)});
+/* 랭킹 */
+const esc=s=>String(s);
+let me=read('localStorage','hanoi-me')||{},sending=false;
+if(!me.id){me.id=Math.random().toString(36).slice(2,10)+Date.now().toString(36);write('localStorage','hanoi-me',me)}
+const ready=()=>!!(me.nick&&me.name);
+function hm(iso){const d=new Date(iso);return isNaN(d)?'':d.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+function render(list,err){
+  const ol=$('list');ol.textContent='';
+  if(err){const p=document.createElement('li');p.className='empty';p.textContent=err;ol.append(p);return}
+  if(!list.length){const p=document.createElement('li');p.className='empty';p.textContent='아직 기록이 없어요. 첫 기록의 주인공이 되어 보세요.';ol.append(p);return}
+  list.forEach((r,i)=>{
+    const li=document.createElement('li');if(r.id===me.id)li.className='mine';
+    const no=document.createElement('span');no.className='no';no.textContent=i+1;
+    const who=document.createElement('span');who.className='who';who.textContent=r.nick;
+    const mv=document.createElement('span');mv.className='mv';mv.textContent=r.m+'번';
+    if(r.m===31){const b=document.createElement('span');b.className='perfect';b.textContent='최소';mv.append(b)}
+    const sm=document.createElement('span');sm.className='sm';sm.textContent=`${(+r.t).toFixed(1)}초 · ${hm(r.at)}에 완성`;
+    li.append(no,who,mv,sm);ol.append(li);
+  });
+}
+async function load(){
+  if(!RANK_URL){render([], '랭킹 주소가 아직 연결되지 않았어요.');return}
+  try{const r=await fetch(RANK_URL,{cache:'no-store'});const j=await r.json();if(!j.ok)throw 0;render(j.list)}catch(e){render([], '랭킹을 불러오지 못했어요. 잠시 뒤 새로고침을 눌러 보세요.')}
+}
+async function submit(){
+  if(!RANK_URL||sending)return;
+  sending=true;rankMsg='기록을 올리고 있어요…';$('winNote').textContent=rankMsg;
+  try{
+    const r=await fetch(RANK_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({id:me.id,nick:me.nick,name:me.name,log:S.log,t:Math.round(S.ms)})});
+    const j=await r.json();if(!j.ok)throw new Error(j.error||'');
+    render(j.list);const i=j.list.findIndex(x=>x.id===me.id);
+    rankMsg=i>=0?`랭킹 ${i+1}위예요!`+(S.log.length>31?` 31번이면 더 올라갈 수 있어요.`:''):'기록을 올렸어요.';
+  }catch(e){rankMsg='기록을 올리지 못했어요. 인터넷 연결을 확인해 주세요.'}
+  if(done(S))draw();
+  sending=false;
+}
+function askName(){$('nickIn').value=me.nick||'';$('nameIn').value=me.name||'';$('nameDlg').showModal();$('nickIn').focus()}
+if(RANK){
+  document.body.classList.add('ranked');document.title='하노이의 탑 랭킹 도전';
+  $('rankT').closest('aside').hidden=false;
+  document.querySelector('.sub').textContent='링 5개 랭킹 도전. 적은 횟수, 먼저 끝낸 순서로 순위가 정해져요';
+  S=fresh(5);
+  document.querySelector('.keys').innerHTML='<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> 기둥 고르기 · <kbd>Esc</kbd> 내려놓기';
+  $('meName').textContent=me.nick||'없음';
+  $('nameForm').onsubmit=e=>{const n=$('nickIn').value.trim().slice(0,16),r=$('nameIn').value.trim().slice(0,20);if(!n||!r){e.preventDefault();return}me.nick=n;me.name=r;write('localStorage','hanoi-me',me);$('meName').textContent=n;load()};
+  $('nameDlg').oncancel=e=>{if(!ready())e.preventDefault()};
+  $('rename').onclick=askName;$('reload').onclick=load;
+  $('reset').onclick=$('again').onclick=()=>start(5);
+  /* 60명이 함께 봐도 몰리지 않게 15~25초마다, 화면을 보고 있을 때만 새로 읽는다 */
+  load();(function loop(){setTimeout(()=>{if(!document.hidden)load();loop()},15000+Math.random()*10000)})();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+  if(!ready())setTimeout(askName,50);
+}else $('rankBox').remove();
 build();draw();ro.observe(board);
 }
 </script>
