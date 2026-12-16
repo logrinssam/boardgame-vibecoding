@@ -1,6 +1,6 @@
 /* 하노이의 탑 랭킹. 구글 시트의 확장 프로그램 → Apps Script에 붙여 넣고 웹 앱으로 배포한다.
    게임이 보낸 옮긴 순서를 처음부터 다시 둬 보고, 맞을 때만 '기록' 시트에 한 줄 적는다. */
-const SHEET = '기록', RINGS = 5, TOP = 50;
+const SHEET = '기록', RINGS = 5, TOP = 100;
 /* 시트에서 바로 연 스크립트면 비워 두고, 따로 만든 스크립트면 시트 주소의 /d/ 뒤 ID를 넣는다 */
 const SHEET_ID = '';
 
@@ -15,7 +15,7 @@ function sheet_() {
   return sh;
 }
 
-/* 한 사람마다 가장 좋은 기록 하나. 적은 횟수가 먼저, 같으면 먼저 끝낸 사람 */
+/* 한 사람마다 가장 좋은 기록 하나. 적은 횟수가 먼저, 같으면 더 빨리 끝낸 사람(같으면 먼저 올린 사람) */
 function list_() {
   const rows = sheet_().getDataRange().getValues().slice(1);
   const best = {};
@@ -24,10 +24,10 @@ function list_() {
     if (!nick || !(m > 0) || !(at instanceof Date)) return;
     /* 이름은 랭킹에 내보내지 않는다 */
     const r = { id, nick, m, t, at: at.toISOString() }, b = best[id];
-    if (!b || m < b.m || (m === b.m && r.at < b.at)) best[id] = r;
+    if (!b || m < b.m || (m === b.m && (t < b.t || (t === b.t && r.at < b.at)))) best[id] = r;
   });
   return Object.values(best)
-    .sort((a, b) => a.m - b.m || (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))
+    .sort((a, b) => a.m - b.m || a.t - b.t || (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))
     .slice(0, TOP);
 }
 
@@ -35,7 +35,7 @@ function out_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
 
-/* 60명이 20초마다 읽어도 시트를 매번 열지 않게 목록을 잠깐 기억해 둔다 */
+/* 60명이 20초마다 읽어도 시트를 매번 열지 않게 목록을 30초 기억해 둔다 */
 function cached_() {
   const c = CacheService.getScriptCache(), hit = c.get('list');
   if (hit) return JSON.parse(hit);
@@ -69,15 +69,24 @@ function doPost(e) {
   const nick = clean(d.nick, 16), name = clean(d.name, 20), id = clean(d.id, 40) || nick, t = Number(d.t);
   if (!nick || !name) return out_({ ok: false, error: '닉네임과 이름을 적어 주세요' });
   if (!solved_(d.log)) return out_({ ok: false, error: '끝나지 않은 기록이에요' });
-  if (!(t > 0 && t < 3600000)) return out_({ ok: false, error: '시간이 맞지 않아요' });
+  /* 3초 안에 31번을 옮길 수는 없다 */
+  if (!(t >= 3000 && t < 3600000)) return out_({ ok: false, error: '시간이 맞지 않아요' });
+  /* 여러 명이 한꺼번에 적으면 줄이 덮어써질 수 있어서, 한 줄 적는 동안만 잠근다. 너무 붐비면 게임이 잠시 뒤 다시 보낸다 */
   const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  if (!lock.tryLock(25000)) return out_({ ok: false, retry: true, error: '사람이 많아요. 잠시 뒤 다시 보낼게요' });
   try {
-    /* 수식으로 읽히지 않게 이름 앞에 ' */
-    sheet_().appendRow([new Date(), "'" + nick, "'" + name, d.log.length, Math.round(t / 100) / 10, "'" + id]);
+    /* 바로 앞사람이 적은 줄이 몇 초 동안 안 보일 수 있어서, 1분 안에 적은 줄 번호를 따로 기억해 늘 새 줄에 적는다.
+       1분이 지나면 시트의 마지막 줄을 따르니, 선생님이 줄을 지워도 빈 줄이 생기지 않는다 */
+    const sh = sheet_(), p = PropertiesService.getScriptProperties();
+    let r = sh.getLastRow() + 1;
+    try { const n = JSON.parse(p.getProperty('next') || 'null'); if (n && Date.now() - n.at < 60000) r = Math.max(r, n.r); } catch (err) {}
+    if (r > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 200);
+    /* 수식으로 읽히지 않게 글자 앞에 ' */
+    sh.getRange(r, 1, 1, 6).setValues([[new Date(), "'" + nick, "'" + name, d.log.length, Math.round(t / 100) / 10, "'" + id]]);
     SpreadsheetApp.flush();
-    var l = list_();
-    CacheService.getScriptCache().put('list', JSON.stringify(l), 30);
+    p.setProperty('next', JSON.stringify({ r: r + 1, at: Date.now() }));
   } finally { lock.releaseLock(); }
+  const l = list_();
+  CacheService.getScriptCache().put('list', JSON.stringify(l), 30);
   return out_({ ok: true, list: l });
 }

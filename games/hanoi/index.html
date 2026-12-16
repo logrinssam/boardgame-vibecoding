@@ -82,6 +82,8 @@ button{font:inherit}
 .btn:active:not(:disabled){translate:0 1px}
 .btn:disabled{opacity:.4;cursor:default}
 .btn:focus-visible,.seg button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+a.btn{text-decoration:none}
+.btn.go{background:#f6c445;border-color:#e3ad22;color:#3b2a05}.btn.go:hover{background:#f2b824;border-color:#d79e12}
 .btn.main{background:var(--accent);border-color:var(--accent);color:#fff}
 .btn.main:hover:not(:disabled){background:var(--accent2);border-color:var(--accent2)}
 .btn[aria-pressed=false]{color:var(--soft)}
@@ -153,16 +155,16 @@ body.ranked .seg,body.ranked #undo,body.ranked #hint,body.ranked #auto,body.rank
 <section class="stage">
   <div class="board" id="board"><div class="base"></div>
     <div class="win" id="win" hidden><div><span class="badge" id="badge"></span><h2 id="winTitle"></h2><p class="big" id="winText"></p><p class="note" id="winNote"></p>
-      <div class="row"><button type="button" id="again" class="btn main keep"><span class="t">다시 하기</span></button><button type="button" id="more" class="btn keep"><span class="t">링 하나 더</span></button></div></div></div>
+      <div class="row"><button type="button" id="again" class="btn main keep"><span class="t">다시 하기</span></button><button type="button" id="more" class="btn keep"><span class="t">링 하나 더</span></button><a href="?rank" id="winRank" class="btn go keep"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><span class="t">랭킹 도전하기</span></a></div></div></div>
   </div>
   <div class="say" id="say"><span id="msg" role="status"></span></div>
 </section>
 <aside class="rank" id="rankBox" aria-labelledby="rankT">
   <div class="rank-head"><h2 id="rankT">랭킹</h2><button type="button" class="link" id="reload">새로고침</button></div>
-  <p class="prize">링 5개를 가장 적은 31번으로, 가장 먼저 끝낸 분께 스타벅스 기프티콘을 드려요.</p>
+  <p class="prize">링 5개를 가장 적은 31번으로, 가장 빨리 끝낸 분께 커피 기프티콘을 드려요.</p>
   <p class="me"><span>내 닉네임 <b id="meName"></b></span><button type="button" class="link" id="rename">바꾸기</button></p>
   <ol class="list" id="list"></ol>
-  <p class="rank-note">적은 횟수가 위, 횟수가 같으면 먼저 끝낸 분이 위예요. 한 사람은 가장 좋은 기록 하나만 보여요. 20초쯤마다 저절로 새로 고쳐져요.</p>
+  <p class="rank-note">적은 횟수가 위, 횟수가 같으면 더 빨리 끝낸 분이 위예요. 한 사람은 가장 좋은 기록 하나만 보여요. 20초쯤마다 저절로 새로 고쳐져요.</p>
 </aside>
 <div class="bar">
   <div class="seg" role="group" aria-label="링 개수"><span>링</span><div id="sizes"></div></div>
@@ -174,6 +176,7 @@ body.ranked .seg,body.ranked #undo,body.ranked #hint,body.ranked #auto,body.rank
     <button type="button" class="btn" id="sound" aria-label="소리"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path id="wave" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></button>
     <button type="button" class="btn" id="full" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>
     <button type="button" class="btn" id="help" aria-label="규칙"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg><span class="t">규칙</span></button>
+    <a href="?rank" class="btn go keep" id="toRank"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><span class="t" id="toRankT">랭킹 도전</span></a>
   </div>
 </div>
 <p class="keys"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> 기둥 고르기 · <kbd>Ctrl</kbd>+<kbd>Z</kbd> 되돌리기 · <kbd>Esc</kbd> 내려놓기</p>
@@ -357,12 +360,17 @@ async function load(){
 async function submit(){
   if(!RANK_URL||sending)return;
   sending=true;rankMsg='기록을 올리고 있어요…';$('winNote').textContent=rankMsg;
-  try{
-    const r=await fetch(RANK_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({id:me.id,nick:me.nick,name:me.name,log:S.log,t:Math.round(S.ms)})});
-    const j=await r.json();if(!j.ok)throw new Error(j.error||'');
-    render(j.list);const i=j.list.findIndex(x=>x.id===me.id);
-    rankMsg=i>=0?`랭킹 ${i+1}위예요!`+(S.log.length>31?` 31번이면 더 올라갈 수 있어요.`:''):'기록을 올렸어요.';
-  }catch(e){rankMsg='기록을 올리지 못했어요. 인터넷 연결을 확인해 주세요.'}
+  const body=JSON.stringify({id:me.id,nick:me.nick,name:me.name,log:S.log,t:Math.round(S.ms)}),moves=S.log.length;
+  /* 잠깐 끊기거나 붐벼도 기록을 잃지 않게 다섯 번까지 보낸다. 서버가 거절한 기록은 다시 보내지 않는다 */
+  for(let k=0;k<5;k++){
+    let j=null;
+    try{const r=await fetch(RANK_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body});j=await r.json()}catch(e){}
+    if(j&&j.ok){render(j.list);const i=j.list.findIndex(x=>x.id===me.id);
+      rankMsg=i>=0?`랭킹 ${i+1}위예요!`+(moves>31?` 31번이면 더 올라갈 수 있어요.`:''):'기록을 올렸어요.';break}
+    if(j&&!j.retry){rankMsg='기록을 올리지 못했어요. '+(j.error||'');break}
+    rankMsg='기록을 올리지 못했어요. 인터넷 연결을 확인하고 처음부터 다시 해 주세요.';
+    if(k<4){$('winNote').textContent='사람이 많아 기록을 다시 보내고 있어요…';await new Promise(r=>setTimeout(r,1500*(k+1)+Math.random()*1500))}
+  }
   if(done(S))draw();
   sending=false;
 }
@@ -370,7 +378,7 @@ function askName(){$('nickIn').value=me.nick||'';$('nameIn').value=me.name||'';$
 if(RANK){
   document.body.classList.add('ranked');document.title='하노이의 탑 랭킹 도전';
   $('rankT').closest('aside').hidden=false;
-  document.querySelector('.sub').textContent='링 5개 랭킹 도전. 적은 횟수, 먼저 끝낸 순서로 순위가 정해져요';
+  document.querySelector('.sub').textContent='링 5개 랭킹 도전. 적은 횟수, 빠른 시간 순서로 순위가 정해져요';
   S=fresh(5);
   document.querySelector('.keys').innerHTML='<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> 기둥 고르기 · <kbd>Esc</kbd> 내려놓기';
   $('meName').textContent=me.nick||'없음';
@@ -378,6 +386,7 @@ if(RANK){
   $('nameDlg').oncancel=e=>{if(!ready())e.preventDefault()};
   $('rename').onclick=askName;$('reload').onclick=load;
   $('reset').onclick=$('again').onclick=()=>start(5);
+  $('winRank').remove();$('toRank').href='./';$('toRank').classList.remove('go');$('toRankT').textContent='연습하기';
   /* 60명이 함께 봐도 몰리지 않게 15~25초마다, 화면을 보고 있을 때만 새로 읽는다 */
   load();(function loop(){setTimeout(()=>{if(!document.hidden)load();loop()},15000+Math.random()*10000)})();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
