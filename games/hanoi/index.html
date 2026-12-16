@@ -23,7 +23,10 @@ h1,h2,p{margin:0}
 h1{font-size:clamp(30px,4.4vw,44px)}
 .top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
 .count{display:flex;gap:22px;text-align:right;font-size:15px}
-.count b{display:block;font-size:34px}
+.count b{display:block;font-size:34px;font-variant-numeric:tabular-nums}
+.count small{font-size:17px;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;font-weight:700;opacity:.7}
+.keys{font-size:14px;opacity:.75}
+@media(hover:none){.keys{display:none}}
 button{font-size:20px;min-height:50px;padding:8px 18px;border:0;border-radius:14px;background:#fff;color:inherit;cursor:pointer;box-shadow:0 4px 0 #9a80dc}
 button:hover:not(:disabled){background:#f4efff}
 button:disabled{opacity:.45;cursor:default}
@@ -56,21 +59,22 @@ dialog ul{padding-left:1.2em;margin:10px 0 16px}
 </head>
 <body>
 <main>
-<div class="top"><h1>하노이의 탑</h1><div class="count"><span>옮긴 횟수<b id="moves">0</b></span><span>가장 적은 횟수<b id="min"></b></span><span>내 최고 기록<b id="best"></b></span></div></div>
+<div class="top"><h1>하노이의 탑</h1><div class="count"><span>옮긴 횟수<b><span id="moves">0</span><small> / 최소 <span id="min"></span></small></b></span><span>시간<b><span id="time">0.0</span><small>초</small></b></span><span>내 최고 기록<b id="best"></b></span></div></div>
 <div class="board" id="board"><div class="base"></div></div>
 <div class="say" id="say"><span id="msg" role="status"></span><span class="row" id="after" hidden><button type="button" id="again" class="main">다시 하기</button><button type="button" id="more">링 하나 더</button></span></div>
 <div class="row tools"><div class="row num" role="group" aria-label="링 개수"><span>링 개수</span><span class="row" id="sizes"></span></div>
 <div class="row"><button type="button" id="undo">되돌리기</button><button type="button" id="hint">힌트</button><button type="button" id="auto">풀이 보기</button><button type="button" id="reset">처음부터</button><button type="button" id="help">규칙</button></div></div>
+<p class="keys">키보드: 1, 2, 3으로 기둥 고르기, Ctrl+Z로 되돌리기</p>
 </main>
 <dialog id="rules" aria-labelledby="rt"><h2 id="rt">규칙</h2>
-<ul><li>왼쪽 기둥의 링을 모두 오른쪽 기둥으로 옮겨요.</li><li>한 번에 맨 위의 링 하나만 옮길 수 있어요.</li><li>큰 링은 작은 링 위에 올릴 수 없어요.</li><li>링을 끌어서 옮기거나, 기둥을 누른 다음 옮길 기둥을 눌러요.</li></ul>
+<ul><li>왼쪽 기둥의 링을 모두 오른쪽 기둥으로 옮겨요.</li><li>한 번에 맨 위의 링 하나만 옮길 수 있어요.</li><li>큰 링은 작은 링 위에 올릴 수 없어요.</li><li>링을 끌어서 옮기거나, 기둥을 누른 다음 옮길 기둥을 눌러요.</li><li>첫 링을 옮기면 시간이 흘러요. 적은 횟수가 먼저, 횟수가 같으면 빠른 시간이 최고 기록이에요.</li><li>힌트나 풀이 보기를 쓰면 기록에 남지 않아요.</li></ul>
 <p>링이 하나 늘면 가장 적은 횟수는 두 배보다 하나 많아져요. 링 3개는 7번, 4개는 15번, 5개는 31번이에요.</p><br>
 <button type="button" class="main" id="close">닫기</button></dialog>
 <script>
 {
 /*ENGINE*/
 /* at[k]는 k번 링이 있는 기둥. 0번이 가장 작은 링이다 */
-const fresh=n=>({n,at:Array(n).fill(0),log:[],helped:false});
+const fresh=n=>({n,at:Array(n).fill(0),log:[],helped:false,ms:0});
 const top=(s,p)=>s.at.indexOf(p);
 const can=(s,a,b)=>a!==b&&top(s,a)>=0&&(top(s,b)<0||top(s,a)<top(s,b));
 const done=s=>s.at.every(p=>p===2);
@@ -86,8 +90,17 @@ function next(s){
 const $=id=>document.getElementById(id),NAME=['왼쪽','가운데','오른쪽'];
 const COL=['#e8364f','#f08a00','#159a5b','#1667d9','#8a35c9','#c72c86','#0b8794'];
 const read=(box,k)=>{try{return JSON.parse(window[box].getItem(k))}catch(e){return null}},write=(box,k,v)=>{try{window[box].setItem(k,JSON.stringify(v))}catch(e){}};
-let S=fresh(5),sel=null,best=read('localStorage','hanoi-best')||{},timer=0,press=null;
-{const o=read('sessionStorage','hanoi-now');if(o&&o.n>=3&&o.n<=7&&Array.isArray(o.at)&&o.at.length===o.n&&Array.isArray(o.log))S=o}
+let S=fresh(5),sel=null,best=read('localStorage','hanoi-best')||{},timer=0,press=null,t0=0,tick=0;
+{const o=read('sessionStorage','hanoi-now');if(o&&o.n>=3&&o.n<=7&&Array.isArray(o.at)&&o.at.length===o.n&&Array.isArray(o.log)){S=o;S.ms=+o.ms||0}}
+/* 예전 기록은 횟수만 있었다 */
+for(const k in best)if(typeof best[k]==='number')best[k]={m:best[k],t:null};
+const sec=ms=>(ms/1000).toFixed(1);
+const now=()=>S.ms+(t0?performance.now()-t0:0);
+function clock(){$('time').textContent=sec(now())}
+function pause(){if(t0){S.ms=now();t0=0}clearInterval(tick);tick=0;clock()}
+function run(){if(t0||done(S))return;t0=performance.now();tick=setInterval(clock,100)}
+const better=(a,b)=>!b||a.m<b.m||(a.m===b.m&&b.t!=null&&a.t<b.t);
+const recText=r=>r?r.m+'번'+(r.t!=null?' · '+sec(r.t)+'초':''):'없음';
 const board=$('board');
 const pegs=[0,1,2].map(i=>{const b=document.createElement('button');b.type='button';b.className='peg';b.style.left=i*33.33+'%';b.append(document.createElement('i'),document.createElement('span'));b.lastChild.textContent=i===2?'도착':i?'':'출발';board.append(b);return b});
 let rings=[];
@@ -104,17 +117,18 @@ function draw(text){
     list.forEach((k,i)=>{const r=rings[k];r.style.left=(p*2+1)/6*100+'%';r.style.bottom=k===up?H-h-10+'px':H*.09+33+i*h+'px'});
     pegs[p].disabled=done(S);pegs[p].setAttribute('aria-label',`${NAME[p]} 기둥, 링 ${list.length}개${list.length?`, 맨 위는 ${list.at(-1)+1}번`:''}${p===sel?', 들고 있음':''}`);
   }
-  const min=2**S.n-1,win=done(S);
-  $('moves').textContent=S.log.length;$('min').textContent=min;$('best').textContent=best[S.n]||'없음';
+  const min=2**S.n-1,win=done(S),t=sec(now());
+  $('moves').textContent=S.log.length;$('min').textContent=min;$('best').textContent=recText(best[S.n]);clock();
   $('undo').disabled=!S.log.length||win||!!timer;$('hint').disabled=win||!!timer;$('auto').disabled=win;$('auto').textContent=timer?'멈추기':'풀이 보기';
   $('after').hidden=!win;$('more').hidden=S.n>=7;$('say').classList.toggle('win',win);
-  $('msg').textContent=win?(S.helped?`${S.log.length}번에 끝났어요. 이제 도움 없이 해 보세요.`:S.log.length===min?`${min}번 만에 완성! 더 줄일 수 없는 완벽한 기록이에요.`:`${S.log.length}번 만에 완성! ${S.log.length-min}번 더 줄일 수 있어요.`):text||(sel!==null?'옮길 기둥을 고르세요.':S.log.length?'링을 모두 오른쪽 기둥으로 옮겨요.':'링을 모두 오른쪽 기둥으로 옮겨요. 큰 링은 작은 링 위에 올릴 수 없어요.');
+  $('msg').textContent=win?(S.helped?`${S.log.length}번, ${t}초에 끝났어요. 이제 도움 없이 해 보세요.`:(S.rec?'새 최고 기록! ':'')+(S.log.length===min?`${min}번, ${t}초 만에 완성! 가장 적은 횟수예요.`:`${S.log.length}번, ${t}초 만에 완성! ${S.log.length-min}번 더 줄일 수 있어요.`)):text||(sel!==null?'옮길 기둥을 고르세요.':S.log.length?'링을 모두 오른쪽 기둥으로 옮겨요.':'링을 모두 오른쪽 기둥으로 옮겨요. 큰 링은 작은 링 위에 올릴 수 없어요.');
   for(const b of $('sizes').children)b.setAttribute('aria-pressed',+b.textContent===S.n);
-  write('sessionStorage','hanoi-now',S);
+  write('sessionStorage','hanoi-now',{...S,ms:now()});
 }
 function step(a,b){
   const ok=move(S,a,b);
-  if(ok&&done(S)){stop();if(!S.helped&&!(best[S.n]<=S.log.length)){best[S.n]=S.log.length;write('localStorage','hanoi-best',best)}}
+  if(ok)run();
+  if(ok&&done(S)){stop();pause();const r={m:S.log.length,t:S.ms};S.rec=!S.helped&&better(r,best[S.n]);if(S.rec){best[S.n]=r;write('localStorage','hanoi-best',best)}}
   return ok;
 }
 function put(b){
@@ -125,7 +139,7 @@ function put(b){
 }
 function lift(p){if(top(S,p)<0){draw('빈 기둥이에요. 링이 있는 기둥을 고르세요.');return false}sel=p;draw();return true}
 function stop(){clearInterval(timer);timer=0}
-function start(n){stop();sel=null;S=fresh(n);build();draw()}
+function start(n){stop();pause();t0=0;sel=null;S=fresh(n);build();draw()}
 const pegAt=x=>{const r=board.getBoundingClientRect();return Math.max(0,Math.min(2,Math.floor((x-r.left)/r.width*3)))};
 pegs.forEach((b,i)=>{
   b.onpointerdown=e=>{
@@ -152,6 +166,15 @@ pegs.forEach((b,i)=>{
 });
 for(let n=3;n<=7;n++){const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>start(n);$('sizes').append(b)}
 $('undo').onclick=()=>{sel=null;undo(S);draw()};
+/* 1, 2, 3은 기둥, Ctrl+Z는 되돌리기 */
+document.addEventListener('keydown',e=>{
+  if($('rules').open||e.altKey)return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){if(!$('undo').disabled){e.preventDefault();$('undo').click()}return}
+  if(e.ctrlKey||e.metaKey)return;
+  if(e.key==='Escape'&&sel!==null){sel=null;draw();return}
+  const i='123'.indexOf(e.key);if(i<0||done(S))return;
+  e.preventDefault();if(timer){stop()}if(sel===null)lift(i);else put(i);
+});
 $('reset').onclick=$('again').onclick=()=>start(S.n);$('more').onclick=()=>start(S.n+1);
 $('hint').onclick=()=>{const {m,left}=next(S);S.helped=true;sel=null;draw(`${NAME[m[0]]} 기둥의 링을 ${NAME[m[1]]} 기둥으로 옮겨 보세요. 지금부터 가장 적게 ${left}번 남았어요.`)};
 $('auto').onclick=()=>{
