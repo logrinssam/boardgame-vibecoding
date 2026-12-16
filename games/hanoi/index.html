@@ -4,72 +4,147 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>하노이의 탑</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap">
+<link rel="preload" href="pretendard.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* Pretendard에서 이 화면에 쓰는 글자만 남긴 글꼴. 글을 고치면 다시 만들어야 한다 */
+@font-face{font-family:"Hanoi Pretendard";src:url(pretendard.woff2) format("woff2");font-weight:45 920;font-display:swap}
 /* VOICE 손으로 만지는 나무 장난감
-   IDEA 거실 바닥에 놓인 링 쌓기 나무 교구
-   PICTURE 나무 받침 위의 기둥 세 개와 색 링, 화면의 절반
-   COLOUR 라일락 벽, 단풍나무 받침, 선명한 링
-   TYPE Jua + Noto Sans KR
-   LAYOUT 제목과 횟수, 놀이판, 버튼. 휴대폰도 한 화면에 들어온다 */
-:root{color-scheme:light;--bg:#cbb5ff;--ink:#2a1b4d;--wood:#e9b872;--dark:#b97c3a}
+   IDEA 창가 책상 위의 링 쌓기 나무 교구
+   PICTURE 부드러운 라일락 벽, 단풍나무 받침, 윤이 나는 링
+   COLOUR 연한 라일락 바탕, 진한 보라 글자, 차분한 링 일곱 색
+   TYPE Pretendard 하나, 숫자는 고정폭
+   LAYOUT 위에 기록 카드, 가운데 놀이판, 아래 도구 막대. 휴대폰도 한 화면 */
+:root{color-scheme:light;--bg:#efeaf8;--ink:#2d2346;--soft:#6e6390;--line:#e2daf3;--accent:#5b45c4;--accent2:#4a36a8;--wood:#e4b479;--wood2:#c48a4c;--card:#fff;--ok:#2fae7c}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{min-height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 'Noto Sans KR','Malgun Gothic',sans-serif;overflow-x:clip;word-break:keep-all}
-main{max-width:1080px;margin:auto;padding:16px max(3vw,16px) 28px;display:grid;gap:14px}
-h1,h2,button,.count b{font-family:Jua,'Malgun Gothic',sans-serif;font-weight:400;line-height:1.15}
+body{margin:0;background:radial-gradient(1200px 500px at 50% -10%,#fbf9ff,transparent),var(--bg);color:var(--ink);font:16px/1.5 'Hanoi Pretendard','Pretendard Variable',Pretendard,'Malgun Gothic',sans-serif;overflow-x:clip;word-break:keep-all;-webkit-font-smoothing:antialiased}
+main{max-width:1040px;margin:auto;padding:20px max(3vw,14px) 24px;display:grid;gap:14px}
 h1,h2,p{margin:0}
-h1{font-size:clamp(30px,4.4vw,44px)}
-.top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
-.count{display:flex;gap:22px;text-align:right;font-size:15px}
-.count b{display:block;font-size:34px;font-variant-numeric:tabular-nums}
-.count small{font-size:17px;font-family:'Noto Sans KR','Malgun Gothic',sans-serif;font-weight:700;opacity:.7}
-.keys{font-size:14px;opacity:.75}
-@media(hover:none){.keys{display:none}}
-button{font-size:20px;min-height:50px;padding:8px 18px;border:0;border-radius:14px;background:#fff;color:inherit;cursor:pointer;box-shadow:0 4px 0 #9a80dc}
-button:hover:not(:disabled){background:#f4efff}
-button:disabled{opacity:.45;cursor:default}
-button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
-button[aria-pressed=true],.main{background:var(--ink);color:#fff;box-shadow:0 4px 0 #120930}
-button[aria-pressed=true]:hover:not(:disabled),.main:hover:not(:disabled){background:#42307a}
-.board{position:relative;height:min(56vh,470px);min-height:290px;border-radius:26px;background:linear-gradient(#e6dbff 0 80%,#a78ae6 80%);overflow:hidden;user-select:none;-webkit-user-select:none}
-.base{position:absolute;left:3%;right:3%;bottom:9%;height:34px;border-radius:12px;background:linear-gradient(var(--wood) 60%,var(--dark) 60%);box-shadow:0 12px 0 #8f70d3}
-.peg{position:absolute;top:0;bottom:0;width:33.34%;min-height:0;padding:0;border-radius:0;background:none;box-shadow:none;touch-action:none}
-.peg:hover:not(:disabled),.peg.over{background:#ffffff4d}
-.peg:disabled{opacity:1}
-.peg:focus-visible{outline-offset:-6px}
-.peg i{position:absolute;left:50%;bottom:calc(9% + 30px);width:18px;height:calc(var(--n)*var(--h) + 34px);margin-left:-9px;border-radius:10px 10px 0 0;background:linear-gradient(90deg,#f3cb8e,var(--wood) 45%,var(--dark))}
-.peg span{position:absolute;left:0;right:0;bottom:1.5%;font-size:17px;color:#fff;text-shadow:0 1px 2px #3b2575}
-.ring{position:absolute;height:calc(var(--h) - 3px);margin-left:calc(var(--w)/-2);width:var(--w);border-radius:99px;background:var(--c);box-shadow:inset 0 -8px 0 #0003,inset 0 5px 0 #ffffff70;pointer-events:none;transition:left .22s,bottom .22s;display:grid;place-items:center;color:#fff;font:700 17px/1 'Noto Sans KR','Malgun Gothic',sans-serif;text-shadow:0 1px 2px #0009}
+h1{font-size:clamp(26px,3.6vw,36px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.sub{color:var(--soft);font-size:15px;margin-top:4px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+.stats{display:flex;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px #2d23460d,0 8px 24px -12px #2d234633}
+.stat{padding:10px 20px;display:grid;gap:2px;min-width:104px}
+.stat+.stat{border-left:1px solid var(--line)}
+.stat>span{font-size:13px;color:var(--soft);font-weight:600}
+.stat b{font-size:26px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap}
+.stat small{font-size:14px;font-weight:600;color:var(--soft);margin-left:2px}
+.stat.best b{font-size:20px;padding-top:4px;color:var(--accent)}
+.stat.best.new b{animation:pop .5s}
+/* 놀이판 */
+.stage{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:10px;box-shadow:0 1px 2px #2d23460d,0 16px 40px -20px #2d234640}
+.board{position:relative;height:min(54vh,440px);min-height:280px;border-radius:16px;background:linear-gradient(#f8f5ff,#ebe3fb 78%,#ddd1f7 78%,#e6dcfa);overflow:hidden;user-select:none;-webkit-user-select:none}
+.base{position:absolute;left:4%;right:4%;bottom:14%;height:26px;border-radius:10px;background:linear-gradient(#f0c48e,var(--wood) 45%,var(--wood2));box-shadow:0 10px 18px -8px #6b4a2a80,inset 0 2px 0 #fff6}
+.peg{position:absolute;top:0;bottom:0;width:33.34%;padding:0;border:0;background:none;cursor:pointer;touch-action:none;font:inherit;color:inherit}
+.peg:focus-visible{outline:3px solid var(--accent);outline-offset:-8px;border-radius:14px}
+.peg:disabled{cursor:default}
+.peg::before{content:"";position:absolute;inset:8px 6px;border-radius:14px;transition:background .15s,box-shadow .15s}
+.peg:hover:not(:disabled)::before,.peg.over::before{background:#ffffff80}
+.peg::after{content:"";position:absolute;left:50%;bottom:calc(14% - 6px);width:46%;height:12px;translate:-50% 0;border-radius:50%;opacity:0;transition:opacity .15s}
+.peg.ok::after,.peg.to::after{opacity:1;background:radial-gradient(#2fae7c99,#2fae7c00 70%)}
+.peg.from::after{opacity:1;background:radial-gradient(#5b45c488,#5b45c400 70%)}
+.peg.to i,.peg.ok i{filter:drop-shadow(0 0 6px #2fae7caa)}
+.peg.from i{filter:drop-shadow(0 0 6px #5b45c4aa)}
+.peg i{position:absolute;left:50%;bottom:calc(14% + 14px);width:14px;height:calc(var(--n)*var(--h) + 40px);margin-left:-7px;border-radius:8px 8px 3px 3px;background:linear-gradient(90deg,#f3d1a2,var(--wood) 45%,var(--wood2))}
+.peg span{position:absolute;left:50%;bottom:4%;translate:-50% 0;font-size:13px;font-weight:700;color:var(--soft);background:#ffffffb3;padding:2px 10px;border-radius:99px}
+.peg span:empty{display:none}
+.ring{position:absolute;height:calc(var(--h) - 4px);margin-left:calc(var(--w)/-2);width:var(--w);border-radius:99px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--c) 55%,#fff) 0,var(--c) 38%,color-mix(in srgb,var(--c) 78%,#000) 100%);
+  box-shadow:0 2px 0 #0000001f,0 8px 12px -8px #0006;pointer-events:none;transition:left .22s cubic-bezier(.3,.7,.3,1),bottom .22s cubic-bezier(.3,.7,.3,1);
+  display:grid;place-items:center;color:var(--t,#fff);font-weight:800;font-size:clamp(12px,calc(var(--h) * .42),17px);line-height:1}
+.ring.up{box-shadow:0 2px 0 #0000001f,0 18px 18px -10px #0005}
 .ring.drag{transition:none;z-index:3}
 .ring.no{animation:no .35s}
-@keyframes no{25%{translate:-9px}75%{translate:9px}}
-.say{min-height:60px;background:#fff;border-radius:16px;padding:12px 18px;font-size:19px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;justify-content:space-between}
-.say.win{background:#ffd84a}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.tools{justify-content:space-between}
-.num button{min-width:50px;padding:8px 0}
-dialog{border:0;border-radius:22px;padding:24px;width:min(540px,calc(100vw - 32px));color:inherit}
-dialog::backdrop{background:#2a1b4da8}
-dialog ul{padding-left:1.2em;margin:10px 0 16px}
-@media(max-width:600px){.board{height:44vh}.say{font-size:17px;padding:10px 14px}.count b{font-size:27px}.count{gap:16px}button{font-size:18px;padding:8px 14px}.num button{min-width:46px}.num,.row{gap:8px}main{gap:11px;padding-top:12px}}
-@media(prefers-reduced-motion:reduce){.ring{transition:none}.ring.no{animation:none}}
+@keyframes no{25%{translate:-8px}75%{translate:8px}}
+@keyframes pop{40%{scale:1.12}}
+/* 완성 카드 */
+.win{position:absolute;inset:0;display:grid;place-items:center;background:#f8f5ffb8;backdrop-filter:blur(3px);z-index:5;animation:fade .25s}
+.win>div{background:#fff;border-radius:22px;padding:24px 28px;text-align:center;box-shadow:0 20px 50px -20px #2d234680;display:grid;gap:8px;min-width:min(340px,86%);animation:rise .35s cubic-bezier(.3,.7,.3,1)}
+.badge{justify-self:center;font-size:13px;font-weight:800;color:#fff;background:var(--accent);padding:3px 12px;border-radius:99px}
+.badge.gold{background:#e0a21b}
+.win h2{font-size:30px;font-weight:800;letter-spacing:-.02em}
+.win .big{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.win .note{color:var(--soft);font-size:15px}
+.win .row{justify-content:center;margin-top:8px}
+@keyframes fade{from{opacity:0}}
+@keyframes rise{from{opacity:0;translate:0 14px}}
+.say{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 8px 2px;font-size:16px;font-weight:600;color:var(--soft)}
+.say::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent);opacity:.6}
+.say.warn{color:#c2414b}.say.warn::before{background:#c2414b;opacity:1}
+/* 도구 막대 */
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{font:inherit}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 1px 2px #2d23460f;transition:background .15s,border-color .15s,translate .1s}
+.btn svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn:hover:not(:disabled){background:#f7f4ff;border-color:#d4c9f0}
+.btn:active:not(:disabled){translate:0 1px}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,.seg button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn.main{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.main:hover:not(:disabled){background:var(--accent2);border-color:var(--accent2)}
+.btn[aria-pressed=false]{color:var(--soft)}
+.seg{display:flex;align-items:center;gap:4px;background:#e6dff6;border-radius:13px;padding:4px}
+.seg>span{font-size:14px;font-weight:700;color:var(--soft);padding:0 8px 0 10px}
+.seg #sizes{display:flex;gap:2px}
+.seg button{width:40px;height:34px;border:0;border-radius:9px;background:none;color:var(--soft);font-size:16px;font-weight:800;cursor:pointer}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{background:#fff;color:var(--accent);box-shadow:0 1px 3px #2d234626}
+.keys{font-size:13px;color:var(--soft);text-align:center}
+kbd{font:inherit;font-weight:700;background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:0 6px}
+@media(hover:none){.keys{display:none}}
+dialog{border:0;border-radius:22px;padding:26px;width:min(500px,calc(100vw - 32px));color:inherit;box-shadow:0 24px 60px -20px #2d234680}
+dialog::backdrop{background:#2d234699}
+dialog h2{font-size:24px;font-weight:800}
+dialog ul{padding-left:1.2em;margin:12px 0 16px;display:grid;gap:6px}
+dialog p{color:var(--soft);margin-bottom:18px}
+@media(max-width:640px){
+  main{padding-top:14px;gap:10px}
+  .top{gap:10px}.sub{display:none}
+  .stats{width:100%}.stat{flex:1;padding:8px 12px;min-width:0}.stat b{font-size:21px}.stat.best b{font-size:15px;padding-top:5px}
+  .board{height:44vh;min-height:250px}.stage{padding:6px;border-radius:18px}
+  .bar{justify-content:center}.btn{padding:8px 11px;font-size:14px}.btn .t{display:none}.btn.keep .t{display:inline}
+  .seg button{width:36px}
+}
+@media(prefers-reduced-motion:reduce){.ring{transition:none}.ring.no,.win,.win>div,.stat.best.new b{animation:none}}
 </style>
 </head>
 <body>
 <main>
-<div class="top"><h1>하노이의 탑</h1><div class="count"><span>옮긴 횟수<b><span id="moves">0</span><small> / 최소 <span id="min"></span></small></b></span><span>시간<b><span id="time">0.0</span><small>초</small></b></span><span>내 최고 기록<b id="best"></b></span></div></div>
-<div class="board" id="board"><div class="base"></div></div>
-<div class="say" id="say"><span id="msg" role="status"></span><span class="row" id="after" hidden><button type="button" id="again" class="main">다시 하기</button><button type="button" id="more">링 하나 더</button></span></div>
-<div class="row tools"><div class="row num" role="group" aria-label="링 개수"><span>링 개수</span><span class="row" id="sizes"></span></div>
-<div class="row"><button type="button" id="undo">되돌리기</button><button type="button" id="hint">힌트</button><button type="button" id="auto">풀이 보기</button><button type="button" id="reset">처음부터</button><button type="button" id="help">규칙</button></div></div>
-<p class="keys">키보드: 1, 2, 3으로 기둥 고르기, Ctrl+Z로 되돌리기</p>
+<header class="top">
+  <div><h1>하노이의 탑</h1><p class="sub">링을 모두 오른쪽 기둥으로 옮겨요</p></div>
+  <div class="stats">
+    <div class="stat"><span>옮긴 횟수</span><b><span id="moves">0</span><small>/ <span id="min"></span></small></b></div>
+    <div class="stat"><span>시간</span><b><span id="time">0.0</span><small>초</small></b></div>
+    <div class="stat best" id="bestBox"><span>최고 기록</span><b id="best"></b></div>
+  </div>
+</header>
+<section class="stage">
+  <div class="board" id="board"><div class="base"></div>
+    <div class="win" id="win" hidden><div><span class="badge" id="badge"></span><h2 id="winTitle"></h2><p class="big" id="winText"></p><p class="note" id="winNote"></p>
+      <div class="row"><button type="button" id="again" class="btn main keep"><span class="t">다시 하기</span></button><button type="button" id="more" class="btn keep"><span class="t">링 하나 더</span></button></div></div></div>
+  </div>
+  <div class="say" id="say"><span id="msg" role="status"></span></div>
+</section>
+<div class="bar">
+  <div class="seg" role="group" aria-label="링 개수"><span>링</span><div id="sizes"></div></div>
+  <div class="row">
+    <button type="button" class="btn" id="undo" aria-label="되돌리기"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="t">되돌리기</span></button>
+    <button type="button" class="btn" id="hint" aria-label="힌트"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z"/></svg><span class="t">힌트</span></button>
+    <button type="button" class="btn" id="auto" aria-label="풀이 보기"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg><span class="t" id="autoT">풀이 보기</span></button>
+    <button type="button" class="btn" id="reset" aria-label="처음부터"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span class="t">처음부터</span></button>
+    <button type="button" class="btn" id="sound" aria-label="소리"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path id="wave" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></button>
+    <button type="button" class="btn" id="full" aria-label="전체 화면"><svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>
+    <button type="button" class="btn" id="help" aria-label="규칙"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg><span class="t">규칙</span></button>
+  </div>
+</div>
+<p class="keys"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> 기둥 고르기 · <kbd>Ctrl</kbd>+<kbd>Z</kbd> 되돌리기 · <kbd>Esc</kbd> 내려놓기</p>
 </main>
 <dialog id="rules" aria-labelledby="rt"><h2 id="rt">규칙</h2>
 <ul><li>왼쪽 기둥의 링을 모두 오른쪽 기둥으로 옮겨요.</li><li>한 번에 맨 위의 링 하나만 옮길 수 있어요.</li><li>큰 링은 작은 링 위에 올릴 수 없어요.</li><li>링을 끌어서 옮기거나, 기둥을 누른 다음 옮길 기둥을 눌러요.</li><li>첫 링을 옮기면 시간이 흘러요. 적은 횟수가 먼저, 횟수가 같으면 빠른 시간이 최고 기록이에요.</li><li>힌트나 풀이 보기를 쓰면 기록에 남지 않아요.</li></ul>
-<p>링이 하나 늘면 가장 적은 횟수는 두 배보다 하나 많아져요. 링 3개는 7번, 4개는 15번, 5개는 31번이에요.</p><br>
-<button type="button" class="main" id="close">닫기</button></dialog>
+<p>링이 하나 늘면 가장 적은 횟수는 두 배보다 하나 많아져요. 링 3개는 7번, 4개는 15번, 5개는 31번이에요.</p>
+<button type="button" class="btn main" id="close">닫기</button></dialog>
 <script>
 {
 /*ENGINE*/
@@ -88,9 +163,10 @@ function next(s){
 }
 /*/ENGINE*/
 const $=id=>document.getElementById(id),NAME=['왼쪽','가운데','오른쪽'];
-const COL=['#e8364f','#f08a00','#159a5b','#1667d9','#8a35c9','#c72c86','#0b8794'];
+/* 링 색과 그 위 숫자 색 */
+const COL=[['#e5636b','#fff'],['#f0954a','#fff'],['#e8c14a','#5a4410'],['#5bb87a','#fff'],['#4a9fd4','#fff'],['#6f6fd8','#fff'],['#b065c6','#fff']];
 const read=(box,k)=>{try{return JSON.parse(window[box].getItem(k))}catch(e){return null}},write=(box,k,v)=>{try{window[box].setItem(k,JSON.stringify(v))}catch(e){}};
-let S=fresh(5),sel=null,best=read('localStorage','hanoi-best')||{},timer=0,press=null,t0=0,tick=0;
+let S=fresh(5),sel=null,best=read('localStorage','hanoi-best')||{},timer=0,press=null,t0=0,tick=0,tip=null,sound=read('localStorage','hanoi-sound')!==false,AC=null;
 {const o=read('sessionStorage','hanoi-now');if(o&&o.n>=3&&o.n<=7&&Array.isArray(o.at)&&o.at.length===o.n&&Array.isArray(o.log)){S=o;S.ms=+o.ms||0}}
 /* 예전 기록은 횟수만 있었다 */
 for(const k in best)if(typeof best[k]==='number')best[k]={m:best[k],t:null};
@@ -100,46 +176,67 @@ function clock(){$('time').textContent=sec(now())}
 function pause(){if(t0){S.ms=now();t0=0}clearInterval(tick);tick=0;clock()}
 function run(){if(t0||done(S))return;t0=performance.now();tick=setInterval(clock,100)}
 const better=(a,b)=>!b||a.m<b.m||(a.m===b.m&&b.t!=null&&a.t<b.t);
-const recText=r=>r?r.m+'번'+(r.t!=null?' · '+sec(r.t)+'초':''):'없음';
+const recText=r=>r?r.m+'번'+(r.t!=null?' · '+sec(r.t)+'초':''):'아직 없음';
+/* 짧은 효과음 */
+function beep(f,d=.09,type='triangle',v=.12,at=0){
+  if(!sound)return;
+  try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+at,o=AC.createOscillator(),g=AC.createGain();
+    o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}
+}
 const board=$('board');
-const pegs=[0,1,2].map(i=>{const b=document.createElement('button');b.type='button';b.className='peg';b.style.left=i*33.33+'%';b.append(document.createElement('i'),document.createElement('span'));b.lastChild.textContent=i===2?'도착':i?'':'출발';board.append(b);return b});
+const pegs=[0,1,2].map(i=>{const b=document.createElement('button');b.type='button';b.className='peg';b.style.left=i*33.33+'%';b.append(document.createElement('i'),document.createElement('span'));b.lastChild.textContent=i===2?'도착':i?'':'출발';board.insertBefore(b,$('win'));return b});
 let rings=[];
 function build(){
   rings.forEach(r=>r.remove());
-  rings=S.at.map((_,k)=>{const r=document.createElement('div');r.className='ring';r.textContent=k+1;r.style.setProperty('--c',COL[k]);r.style.setProperty('--w',(11+(k+1)*19/S.n)+'%');board.append(r);return r});
+  rings=S.at.map((_,k)=>{const r=document.createElement('div');r.className='ring';r.textContent=k+1;r.style.setProperty('--c',COL[k][0]);r.style.setProperty('--t',COL[k][1]);r.style.setProperty('--w',(10+(k+1)*20/S.n)+'%');board.insertBefore(r,$('win'));return r});
 }
-function draw(text){
-  const H=board.clientHeight,h=Math.min(46,(H*.91-34-34-64)/S.n);
+function draw(text,warn){
+  const H=board.clientHeight,B=H*.14+26,h=Math.min(40,(H*.86-26-90)/S.n);
   board.style.setProperty('--h',h+'px');board.style.setProperty('--n',S.n);
   const up=sel===null?-1:top(S,sel);
   for(let p=0;p<3;p++){
     const list=S.at.map((q,k)=>q===p?k:-1).filter(k=>k>=0).reverse();
-    list.forEach((k,i)=>{const r=rings[k];r.style.left=(p*2+1)/6*100+'%';r.style.bottom=k===up?H-h-10+'px':H*.09+33+i*h+'px'});
-    pegs[p].disabled=done(S);pegs[p].setAttribute('aria-label',`${NAME[p]} 기둥, 링 ${list.length}개${list.length?`, 맨 위는 ${list.at(-1)+1}번`:''}${p===sel?', 들고 있음':''}`);
+    list.forEach((k,i)=>{const r=rings[k];r.style.left=(p*2+1)/6*100+'%';r.style.bottom=k===up?Math.min(H-h-12,B-12+S.n*h+54)+'px':B+i*h+'px';r.classList.toggle('up',k===up)});
+    pegs[p].disabled=done(S);
+    pegs[p].classList.toggle('ok',sel!==null&&can(S,sel,p));
+    pegs[p].classList.toggle('from',!!tip&&tip[0]===p);pegs[p].classList.toggle('to',!!tip&&tip[1]===p);
+    pegs[p].setAttribute('aria-label',`${NAME[p]} 기둥, 링 ${list.length}개${list.length?`, 맨 위는 ${list.at(-1)+1}번`:''}${p===sel?', 들고 있음':''}`);
   }
-  const min=2**S.n-1,win=done(S),t=sec(now());
-  $('moves').textContent=S.log.length;$('min').textContent=min;$('best').textContent=recText(best[S.n]);clock();
-  $('undo').disabled=!S.log.length||win||!!timer;$('hint').disabled=win||!!timer;$('auto').disabled=win;$('auto').textContent=timer?'멈추기':'풀이 보기';
-  $('after').hidden=!win;$('more').hidden=S.n>=7;$('say').classList.toggle('win',win);
-  $('msg').textContent=win?(S.helped?`${S.log.length}번, ${t}초에 끝났어요. 이제 도움 없이 해 보세요.`:(S.rec?'새 최고 기록! ':'')+(S.log.length===min?`${min}번, ${t}초 만에 완성! 가장 적은 횟수예요.`:`${S.log.length}번, ${t}초 만에 완성! ${S.log.length-min}번 더 줄일 수 있어요.`)):text||(sel!==null?'옮길 기둥을 고르세요.':S.log.length?'링을 모두 오른쪽 기둥으로 옮겨요.':'링을 모두 오른쪽 기둥으로 옮겨요. 큰 링은 작은 링 위에 올릴 수 없어요.');
+  const min=2**S.n-1,win=done(S),t=sec(now()),m=S.log.length,perfect=m===min;
+  $('moves').textContent=m;$('min').textContent=min;$('best').textContent=recText(best[S.n]);clock();
+  $('undo').disabled=!m||win||!!timer;$('hint').disabled=win||!!timer;$('auto').disabled=win;$('autoT').textContent=timer?'멈추기':'풀이 보기';
+  $('win').hidden=!win;$('more').hidden=S.n>=7;
+  if(win){
+    const b=$('badge');b.hidden=S.helped||(!S.rec&&!perfect);b.textContent=S.rec?'새 최고 기록':'가장 적은 횟수';b.classList.toggle('gold',!!S.rec);
+    $('winTitle').textContent=S.helped?'다 옮겼어요':perfect?'완벽해요!':'완성!';
+    $('winText').textContent=`${m}번 · ${t}초`;
+    $('winNote').textContent=S.helped?'이번엔 힌트 없이 도전해 보세요.':perfect?(S.n<7?'링을 하나 늘려 볼까요?':'최고 난도를 완벽하게 풀었어요.'):`${m-min}번 더 줄일 수 있어요. 가장 적은 횟수는 ${min}번이에요.`;
+  }
+  $('msg').textContent=win?`${$('winTitle').textContent} ${m}번, ${t}초. ${$('winNote').textContent}`:text||(sel!==null?'어느 기둥으로 옮길까요? 빛나는 기둥에 놓을 수 있어요.':m?'링을 모두 오른쪽 기둥으로 옮겨요.':'링을 눌러 들고, 옮길 기둥을 눌러요. 큰 링은 작은 링 위에 올릴 수 없어요.');
+  $('say').classList.toggle('warn',!!warn);
   for(const b of $('sizes').children)b.setAttribute('aria-pressed',+b.textContent===S.n);
+  $('sound').setAttribute('aria-pressed',sound);$('wave').style.display=sound?'':'none';
   write('sessionStorage','hanoi-now',{...S,ms:now()});
 }
 function step(a,b){
-  const ok=move(S,a,b);
-  if(ok)run();
-  if(ok&&done(S)){stop();pause();const r={m:S.log.length,t:S.ms};S.rec=!S.helped&&better(r,best[S.n]);if(S.rec){best[S.n]=r;write('localStorage','hanoi-best',best)}}
+  const k=top(S,a),ok=move(S,a,b);
+  if(ok){tip=null;run();beep(700-k*55)}
+  if(ok&&done(S)){
+    stop();pause();const r={m:S.log.length,t:S.ms};S.rec=!S.helped&&better(r,best[S.n]);
+    if(S.rec){best[S.n]=r;write('localStorage','hanoi-best',best);const x=$('bestBox');x.classList.remove('new');void x.offsetWidth;x.classList.add('new')}
+    [523,659,784,1047].forEach((f,i)=>beep(f,.22,'triangle',.1,.12+i*.1));
+  }
   return ok;
 }
 function put(b){
   const a=sel;sel=null;
   if(a===b||step(a,b)){draw();return}
-  const r=rings[top(S,a)];r.classList.remove('no');void r.offsetWidth;r.classList.add('no');
-  draw('큰 링은 작은 링 위에 올릴 수 없어요.');
+  const r=rings[top(S,a)];r.classList.remove('no');void r.offsetWidth;r.classList.add('no');beep(150,.16,'square',.04);
+  draw('큰 링은 작은 링 위에 올릴 수 없어요.',true);
 }
-function lift(p){if(top(S,p)<0){draw('빈 기둥이에요. 링이 있는 기둥을 고르세요.');return false}sel=p;draw();return true}
+function lift(p){if(top(S,p)<0){draw('빈 기둥이에요. 링이 있는 기둥을 고르세요.',true);return false}sel=p;beep(440,.05,'sine',.06);draw();return true}
 function stop(){clearInterval(timer);timer=0}
-function start(n){stop();pause();t0=0;sel=null;S=fresh(n);build();draw()}
+function start(n){stop();pause();t0=0;sel=null;tip=null;S=fresh(n);build();draw()}
 const pegAt=x=>{const r=board.getBoundingClientRect();return Math.max(0,Math.min(2,Math.floor((x-r.left)/r.width*3)))};
 pegs.forEach((b,i)=>{
   b.onpointerdown=e=>{
@@ -164,9 +261,9 @@ pegs.forEach((b,i)=>{
   /* 키보드로 누르면 detail이 0이다 */
   b.onclick=e=>{if(e.detail)return;if(timer)stop();if(sel===null)lift(i);else put(i)};
 });
-for(let n=3;n<=7;n++){const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>start(n);$('sizes').append(b)}
-$('undo').onclick=()=>{sel=null;undo(S);draw()};
-/* 1, 2, 3은 기둥, Ctrl+Z는 되돌리기 */
+for(let n=3;n<=7;n++){const b=document.createElement('button');b.type='button';b.textContent=n;b.setAttribute('aria-label',`링 ${n}개`);b.onclick=()=>start(n);$('sizes').append(b)}
+$('undo').onclick=()=>{sel=null;tip=null;undo(S);draw()};
+/* 1, 2, 3은 기둥, Ctrl+Z는 되돌리기, Esc는 내려놓기 */
 document.addEventListener('keydown',e=>{
   if($('rules').open||e.altKey)return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){if(!$('undo').disabled){e.preventDefault();$('undo').click()}return}
@@ -176,11 +273,14 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();if(timer){stop()}if(sel===null)lift(i);else put(i);
 });
 $('reset').onclick=$('again').onclick=()=>start(S.n);$('more').onclick=()=>start(S.n+1);
-$('hint').onclick=()=>{const {m,left}=next(S);S.helped=true;sel=null;draw(`${NAME[m[0]]} 기둥의 링을 ${NAME[m[1]]} 기둥으로 옮겨 보세요. 지금부터 가장 적게 ${left}번 남았어요.`)};
+$('hint').onclick=()=>{const {m,left}=next(S);S.helped=true;sel=null;tip=m;draw(`${NAME[m[0]]} 기둥의 링을 ${NAME[m[1]]} 기둥으로 옮겨 보세요. 앞으로 가장 적게 ${left}번 남았어요.`)};
 $('auto').onclick=()=>{
   if(timer){stop();draw();return}
-  sel=null;S.helped=true;timer=setInterval(()=>{const {m,left}=next(S);step(...m);draw(`풀이를 보여 주고 있어요. ${left-1}번 남았어요.`)},620);draw('풀이를 보여 주고 있어요.');
+  sel=null;tip=null;S.helped=true;timer=setInterval(()=>{const {m,left}=next(S);step(...m);draw(`풀이를 보여 주고 있어요. ${left-1}번 남았어요.`)},620);draw('풀이를 보여 주고 있어요.');
 };
+$('sound').onclick=()=>{sound=!sound;write('localStorage','hanoi-sound',sound);draw($('msg').textContent);if(sound)beep(660)};
+if(!document.documentElement.requestFullscreen)$('full').hidden=true;
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});
 $('help').onclick=()=>$('rules').showModal();$('close').onclick=()=>$('rules').close();
 const ro=new ResizeObserver(()=>{if(!press)draw($('msg').textContent)});
 build();draw();ro.observe(board);
