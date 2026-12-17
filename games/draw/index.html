@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>이름 뽑기</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<style>
+/* 교실 칠판 옆 뽑기 상자: 이름표를 적어 넣고, 상자가 덜컹이다 한 장을 내민다 */
+:root{color-scheme:light;--bg:#2f6b5a;--ink:#1f2b27;--paper:#fffaf0;--tag:#ffd54a;--red:#e2553a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 Jua,"Malgun Gothic",sans-serif;word-break:keep-all}
+h1,h2,p,ol{margin:0}
+.wrap{max-width:1100px;margin:auto;padding:20px 16px 36px}
+h1{color:#fff;font-size:44px;font-weight:400;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px}
+.card{background:var(--paper);border-radius:22px;padding:20px}
+h2{font-size:24px;font-weight:400;margin-bottom:8px}
+label small{display:block;color:#5c6b66;font-size:16px;margin-bottom:6px}
+textarea{width:100%;height:260px;resize:vertical;border:2px solid #c9c2ad;border-radius:14px;padding:10px 12px;font:20px/1.5 Jua,"Malgun Gothic",sans-serif;background:#fff;color:inherit}
+.stage{display:grid;grid-template-rows:auto 1fr auto;gap:14px;text-align:center}
+.left{color:#5c6b66}
+.box{display:grid;place-items:center;min-height:240px;border-radius:20px;background:#fff1c7;border:4px dashed #e3c25a}
+#show{display:inline-block;font-size:clamp(56px,10vw,104px);line-height:1.1;padding:14px 34px;border-radius:18px;background:var(--tag);box-shadow:0 6px 0 #d9a91f}
+#show.idle{background:none;box-shadow:none;color:#9b8a52;font-size:30px}
+#show.spin{animation:shake .12s infinite alternate}
+#show.done{animation:pop .4s ease-out}
+@keyframes shake{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+@keyframes pop{0%{transform:scale(.7)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+button{font:22px/1.2 Jua,"Malgun Gothic",sans-serif;min-height:52px;padding:8px 22px;border:0;border-radius:14px;background:#e7e1cf;color:var(--ink);cursor:pointer}
+button.main{background:var(--red);color:#fff;font-size:28px;min-width:200px;min-height:64px}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:4px solid #1d4ed8;outline-offset:2px}
+ol{padding-left:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}
+ol li{background:#fff;border:2px solid #e3dcc6;border-radius:12px;padding:4px 12px}
+ol li b{color:var(--red);font-weight:400;margin-right:4px}
+.empty{color:#8a958f}
+@media(max-width:760px){.grid{grid-template-columns:1fr}textarea{height:150px}}
+@media(prefers-reduced-motion:reduce){#show.spin,#show.done{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>이름 뽑기</h1>
+<div class="grid">
+  <section class="card">
+    <label><h2>이름표</h2><small>한 줄에 한 명씩 적어요</small>
+    <textarea id="names" spellcheck="false">가람
+나래
+다온
+라온
+마루
+바다
+사랑
+아라</textarea></label>
+  </section>
+  <section class="card stage">
+    <p class="left" id="left" aria-live="polite"></p>
+    <div class="box"><span id="show" class="idle" aria-live="assertive">뽑기를 눌러 보세요</span></div>
+    <div class="row"><button class="main" id="go">뽑기</button><button id="reset">처음부터</button></div>
+    <div><h2>뽑힌 순서</h2><ol id="order"></ol></div>
+  </section>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let picked=[],busy=false;
+const all=()=>[...new Set($('names').value.split('\n').map(s=>s.trim()).filter(Boolean))];
+const rest=()=>all().filter(n=>!picked.includes(n));
+function draw(){
+  const r=rest(),n=all().length;
+  $('left').textContent=n?`${n}명 중 ${r.length}명 남았어요`:'이름표에 이름을 적어 주세요';
+  $('go').disabled=busy||!r.length;
+  $('order').replaceChildren(...(picked.length?picked.map((p,i)=>{const li=document.createElement('li'),b=document.createElement('b');b.textContent=i+1;li.append(b,p);return li}):[Object.assign(document.createElement('li'),{className:'empty',textContent:'아직 없어요'})]));
+  if(n&&!r.length&&!busy){$('show').className='idle';$('show').textContent='모두 뽑았어요'}
+}
+$('go').addEventListener('click',()=>{
+  const r=rest();if(!r.length||busy)return;
+  busy=true;draw();
+  const win=r[Math.floor(Math.random()*r.length)],show=$('show');
+  show.className='spin';
+  const t0=performance.now(),dur=calm?300:2000;
+  (function tick(){
+    const k=performance.now()-t0;
+    if(k<dur){show.textContent=r[Math.floor(Math.random()*r.length)];setTimeout(tick,60+k/12);return}
+    show.textContent=win;show.className='done';picked.push(win);busy=false;draw();
+  })();
+});
+$('reset').addEventListener('click',()=>{if(busy)return;picked=[];$('show').className='idle';$('show').textContent='뽑기를 눌러 보세요';draw()});
+$('names').addEventListener('input',()=>{picked=picked.filter(p=>all().includes(p));draw()});
+draw();
+</script>
+</body>
+</html>

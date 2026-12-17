@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>주사위 굴리기</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<style>
+/* 보드게임 상자 안 펠트 트레이: 초록 천 위에 흰 주사위를 굴린다 */
+:root{color-scheme:light;--bg:#1f3a6b;--ink:#1b2333;--felt:#2e8b57;--red:#e2553a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 Jua,"Malgun Gothic",sans-serif;word-break:keep-all}
+h1,h2,p,ol{margin:0}
+.wrap{max-width:900px;margin:auto;padding:20px 16px 36px}
+h1{color:#fff;font-size:44px;font-weight:400;margin-bottom:14px}
+.card{background:#fff;border-radius:22px;padding:20px;display:grid;gap:16px;text-align:center}
+.count{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+.count span{margin-right:6px}
+button{font:22px/1.2 Jua,"Malgun Gothic",sans-serif;min-height:52px;padding:8px 22px;border:0;border-radius:14px;background:#e3e8f2;color:var(--ink);cursor:pointer}
+.count button[aria-pressed=true]{background:var(--bg);color:#fff}
+button.main{background:var(--red);color:#fff;font-size:28px;min-width:220px;min-height:64px;justify-self:center}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:4px solid #f5b400;outline-offset:2px}
+.tray{display:flex;gap:clamp(12px,3vw,28px);justify-content:center;align-items:center;min-height:200px;padding:24px;border-radius:20px;background:var(--felt);box-shadow:inset 0 0 0 10px #236b43}
+.die{width:clamp(84px,18vw,128px);aspect-ratio:1;background:#fff;border-radius:22%;box-shadow:0 6px 0 #c9cfd8;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:clamp(8px,2vw,14px)}
+.die i{display:block;margin:14%;border-radius:50%;background:var(--ink);visibility:hidden}
+.die[data-v="1"] i{background:var(--red)}
+.die.roll{animation:roll .16s infinite alternate}
+@keyframes roll{from{transform:rotate(-12deg) translateY(-4px)}to{transform:rotate(12deg) translateY(4px)}}
+.sum{font-size:30px}
+.sum b{font-size:64px;font-weight:400;color:var(--red);margin:0 6px}
+h2{font-size:22px;font-weight:400}
+ol{padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+ol li{background:#f1f4f9;border-radius:12px;padding:4px 12px}
+.empty{color:#7c8698}
+@media(prefers-reduced-motion:reduce){.die.roll{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>주사위 굴리기</h1>
+<section class="card">
+  <div class="count" role="group" aria-label="주사위 개수"><span>주사위</span><button data-n="1">1개</button><button data-n="2">2개</button><button data-n="3">3개</button></div>
+  <div class="tray" id="tray"></div>
+  <p class="sum" aria-live="polite">합계<b id="sum">-</b></p>
+  <button class="main" id="go">굴리기</button>
+  <div><h2>최근 10번</h2><ol id="log"></ol></div>
+</section>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* 3x3 칸 중 점을 찍을 자리 (0~8) */
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+let n=2,vals=[1,1],log=[],busy=false;
+const rnd=()=>1+Math.floor(Math.random()*6);
+function face(v){const d=document.createElement('div');d.className='die';d.dataset.v=v;d.setAttribute('role','img');d.setAttribute('aria-label',`주사위 ${v}`);
+  for(let i=0;i<9;i++){const p=document.createElement('i');if(PIPS[v].includes(i))p.style.visibility='visible';d.append(p)}return d}
+function draw(rolling){
+  $('tray').replaceChildren(...vals.map(v=>{const d=face(v);if(rolling)d.classList.add('roll');return d}));
+  for(const b of document.querySelectorAll('[data-n]'))b.setAttribute('aria-pressed',+b.dataset.n===n);
+  $('go').disabled=busy;
+  $('log').replaceChildren(...(log.length?log.map(r=>Object.assign(document.createElement('li'),{textContent:r.join('+')+(r.length>1?'='+r.reduce((a,b)=>a+b):'')})):[Object.assign(document.createElement('li'),{className:'empty',textContent:'아직 없어요'})]));
+}
+for(const b of document.querySelectorAll('[data-n]'))b.addEventListener('click',()=>{if(busy)return;n=+b.dataset.n;vals=Array(n).fill(1);$('sum').textContent='-';draw()});
+$('go').addEventListener('click',()=>{
+  if(busy)return;busy=true;$('sum').textContent='…';
+  const end=vals.map(rnd),t0=performance.now(),dur=calm?200:1000;
+  (function tick(){
+    if(performance.now()-t0<dur){vals=vals.map(rnd);draw(true);setTimeout(tick,90);return}
+    vals=end;busy=false;log.unshift(end);log=log.slice(0,10);
+    $('sum').textContent=end.reduce((a,b)=>a+b);draw();
+  })();
+});
+draw();
+</script>
+</body>
+</html>
