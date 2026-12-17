@@ -16,6 +16,7 @@ h1{color:#fff;font-size:44px;font-weight:400;margin-bottom:14px}
 .card{background:#fff;border-radius:22px;padding:20px;display:grid;gap:16px;text-align:center}
 .count{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
 .count span{margin-right:6px}
+.count .sep{width:2px;height:36px;margin:0 6px;background:#d5dbe6}
 button{font:22px/1.2 Jua,"Malgun Gothic",sans-serif;min-height:52px;padding:8px 22px;border:0;border-radius:14px;background:#e3e8f2;color:var(--ink);cursor:pointer}
 .count button[aria-pressed=true]{background:var(--bg);color:#fff}
 button.main{background:var(--red);color:#fff;font-size:28px;min-width:220px;min-height:64px;justify-self:center}
@@ -40,9 +41,9 @@ ol li{background:#f1f4f9;border-radius:12px;padding:4px 12px}
 <div class="wrap">
 <h1>주사위 굴리기</h1>
 <section class="card">
-  <div class="count" role="group" aria-label="주사위 개수"><span>주사위</span><button data-n="1">1개</button><button data-n="2">2개</button><button data-n="3">3개</button></div>
+  <div class="count" role="group" aria-label="주사위 개수"><span>주사위</span><button data-n="1">1개</button><button data-n="2">2개</button><button data-n="3">3개</button><i class="sep" aria-hidden="true"></i><button id="sumBtn" aria-pressed="true">합계 켜짐</button></div>
   <div class="tray" id="tray"></div>
-  <p class="sum" aria-live="polite">합계<b id="sum">-</b></p>
+  <p class="sum" id="sumRow" aria-live="polite">합계<b id="sum">-</b></p>
   <button class="main" id="go">굴리기</button>
   <div><h2>최근 10번</h2><ol id="log"></ol></div>
 </section>
@@ -52,7 +53,7 @@ const $=id=>document.getElementById(id);
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* 3x3 칸 중 점을 찍을 자리 (0~8) */
 const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
-let n=2,vals=[1,1],log=[],busy=false;
+let n=2,vals=[1,1],log=[],busy=false,showSum=true;
 const rnd=()=>1+Math.floor(Math.random()*6);
 function face(v){const d=document.createElement('div');d.className='die';d.dataset.v=v;d.setAttribute('role','img');d.setAttribute('aria-label',`주사위 ${v}`);
   for(let i=0;i<9;i++){const p=document.createElement('i');if(PIPS[v].includes(i))p.style.visibility='visible';d.append(p)}return d}
@@ -60,9 +61,12 @@ function draw(rolling){
   $('tray').replaceChildren(...vals.map(v=>{const d=face(v);if(rolling)d.classList.add('roll');return d}));
   for(const b of document.querySelectorAll('[data-n]'))b.setAttribute('aria-pressed',+b.dataset.n===n);
   $('go').disabled=busy;
-  $('log').replaceChildren(...(log.length?log.map(r=>Object.assign(document.createElement('li'),{textContent:r.join('+')+(r.length>1?'='+r.reduce((a,b)=>a+b):'')})):[Object.assign(document.createElement('li'),{className:'empty',textContent:'아직 없어요'})]));
+  $('sumRow').hidden=!showSum;
+  $('sumBtn').setAttribute('aria-pressed',showSum);$('sumBtn').textContent=showSum?'합계 켜짐':'합계 꺼짐';
+  $('log').replaceChildren(...(log.length?log.map(r=>Object.assign(document.createElement('li'),{textContent:r.join('+')+(showSum&&r.length>1?'='+r.reduce((a,b)=>a+b):'')})):[Object.assign(document.createElement('li'),{className:'empty',textContent:'아직 없어요'})]));
 }
 for(const b of document.querySelectorAll('[data-n]'))b.addEventListener('click',()=>{if(busy)return;n=+b.dataset.n;vals=Array(n).fill(1);$('sum').textContent='-';draw()});
+$('sumBtn').addEventListener('click',()=>{showSum=!showSum;draw()});
 $('go').addEventListener('click',()=>{
   if(busy)return;busy=true;$('sum').textContent='…';
   const end=vals.map(rnd),t0=performance.now(),dur=calm?200:1000;
