@@ -1,56 +1,101 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-theme="gong">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>주사위 굴리기</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Black+Han+Sans&family=Gaegu:wght@700&family=Jua&display=swap">
 <style>
-/* 보드게임 상자 안 펠트 트레이: 초록 천 위에 흰 주사위를 굴린다 */
-:root{color-scheme:light;--bg:#1f3a6b;--ink:#1b2333;--felt:#2e8b57;--red:#e2553a}
+/* 테마 네 가지: 공작소, 나무 트레이, 칠판, 밤하늘. 위의 테마 버튼으로 바꾼다 */
+[data-theme=gong]{--bg:#0b4d3f;--bgimg:radial-gradient(circle at 15% 0,#16705a 0,transparent 55%);--title:#fff;--surface:#fff;--ink:#12302a;--muted:#5d7a71;--chip:#e6f0eb;--on:#0b4d3f;--on-ink:#fff;--accent:#ffc93c;--accent-ink:#12302a;--accent-sh:#d39a12;--tray:#13694f;--tray-edge:#0b4d3f;--die:#fff;--die-sh:#bfd2ca;--pip:#12302a;--pip1:#e2553a;--big:#0b4d3f;--ft:"Bagel Fat One";--fb:"Jua";--line:0 solid transparent}
+[data-theme=wood]{--bg:#6b4326;--bgimg:repeating-linear-gradient(90deg,#6b4326 0 46px,#744a2b 46px 92px);--title:#fff4dc;--surface:#fbf3e4;--ink:#3b2414;--muted:#8a6a4c;--chip:#efe1c8;--on:#3b2414;--on-ink:#fbf3e4;--accent:#b8322a;--accent-ink:#fff;--accent-sh:#7d1f19;--tray:#a12c2c;--tray-edge:#8a5a34;--die:#fffaf0;--die-sh:#d8c8a8;--pip:#2a1a0e;--pip1:#b8322a;--big:#b8322a;--ft:"Jua";--fb:"Jua";--line:0 solid transparent}
+[data-theme=chalk]{--bg:#24453a;--bgimg:radial-gradient(ellipse at 50% 25%,#2f5a4b 0,#1b352c 75%);--title:#fffdf5;--surface:rgba(255,255,255,.05);--ink:#fffdf5;--muted:#b9cfc5;--chip:rgba(255,255,255,.1);--on:#ffe066;--on-ink:#1b352c;--accent:#ffe066;--accent-ink:#1b352c;--accent-sh:#b8982a;--tray:#1a3229;--tray-edge:#40685a;--die:#fffdf5;--die-sh:#8fa79d;--pip:#1b352c;--pip1:#e8664a;--big:#ffe066;--ft:"Gaegu";--fb:"Gaegu";--line:3px dashed rgba(255,253,245,.5)}
+[data-theme=neon]{--bg:#0d0e1f;--bgimg:radial-gradient(circle at 85% 0,#3a1a66 0,transparent 50%),radial-gradient(circle at 0 100%,#0b4257 0,transparent 45%);--title:#fff;--surface:#17182e;--ink:#ecebff;--muted:#9a98c7;--chip:#26274c;--on:#3ee6ff;--on-ink:#0d0e1f;--accent:#ff4fa3;--accent-ink:#fff;--accent-sh:#a3205f;--tray:#0f1026;--tray-edge:#3ee6ff;--die:#f3f2ff;--die-sh:#6d6ba8;--pip:#17182e;--pip1:#ff4fa3;--big:#3ee6ff;--ft:"Black Han Sans";--fb:"Jua";--line:0 solid transparent}
+:root{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 Jua,"Malgun Gothic",sans-serif;word-break:keep-all}
+body{margin:0;min-height:100vh;background:var(--bgimg),var(--bg);color:var(--ink);font:20px/1.45 var(--fb),"Malgun Gothic",sans-serif;word-break:keep-all;transition:background .3s}
 h1,h2,p,ol{margin:0}
-.wrap{max-width:900px;margin:auto;padding:20px 16px 36px}
-h1{color:#fff;font-size:44px;font-weight:400;margin-bottom:14px}
-.card{background:#fff;border-radius:22px;padding:20px;display:grid;gap:16px;text-align:center}
-.count{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
-.count span{margin-right:6px}
-.count .sep{width:2px;height:36px;margin:0 6px;background:#d5dbe6}
-button{font:22px/1.2 Jua,"Malgun Gothic",sans-serif;min-height:52px;padding:8px 22px;border:0;border-radius:14px;background:#e3e8f2;color:var(--ink);cursor:pointer}
-.count button[aria-pressed=true]{background:var(--bg);color:#fff}
-button.main{background:var(--red);color:#fff;font-size:28px;min-width:220px;min-height:64px;justify-self:center}
-button:disabled{opacity:.55;cursor:default}
-:focus-visible{outline:4px solid #f5b400;outline-offset:2px}
-.tray{display:flex;gap:clamp(12px,3vw,28px);justify-content:center;align-items:center;min-height:200px;padding:24px;border-radius:20px;background:var(--felt);box-shadow:inset 0 0 0 10px #236b43}
-.die{width:clamp(84px,18vw,128px);aspect-ratio:1;background:#fff;border-radius:22%;box-shadow:0 6px 0 #c9cfd8;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:clamp(8px,2vw,14px)}
-.die i{display:block;margin:14%;border-radius:50%;background:var(--ink);visibility:hidden}
-.die[data-v="1"] i{background:var(--red)}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+:focus-visible{outline:4px solid var(--accent);outline-offset:3px}
+.wrap{max-width:880px;margin:auto;padding:22px 18px 40px}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-bottom:16px}
+h1{color:var(--title);font:400 clamp(36px,6vw,52px)/1.1 var(--ft),"Malgun Gothic",sans-serif;letter-spacing:.01em}
+.themes{display:flex;gap:6px;align-items:center;padding:6px;border-radius:999px;background:rgba(0,0,0,.22)}
+.themes button{display:flex;align-items:center;gap:6px;padding:6px 12px 6px 6px;border-radius:999px;color:#fff;font-size:16px;background:transparent}
+.themes button i{width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.8)}
+.themes button[aria-pressed=true]{background:rgba(255,255,255,.2)}
+.card{background:var(--surface);border:var(--line);border-radius:26px;padding:22px;display:grid;gap:18px;box-shadow:0 18px 40px rgba(0,0,0,.18)}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.seg{display:flex;align-items:center;gap:4px;padding:5px;border-radius:16px;background:var(--chip)}
+.seg span{padding:0 10px 0 8px;color:var(--muted);font-size:17px}
+.seg button{min-width:64px;min-height:46px;padding:6px 14px;border-radius:12px;background:transparent;font-size:21px}
+.seg button[aria-pressed=true]{background:var(--on);color:var(--on-ink)}
+.switch{display:flex;align-items:center;gap:10px;min-height:46px;padding:5px 8px 5px 14px;border-radius:16px;background:var(--chip);font-size:19px}
+.switch b{position:relative;width:54px;height:30px;border-radius:999px;background:var(--muted);transition:background .2s}
+.switch b::after{content:"";position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.switch[aria-checked=true] b{background:var(--on)}
+.switch[aria-checked=true] b::after{transform:translateX(24px)}
+.tray{display:flex;gap:clamp(14px,4vw,34px);justify-content:center;align-items:center;min-height:clamp(190px,32vw,260px);padding:26px;border-radius:22px;background:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.12),transparent 70%),var(--tray);box-shadow:inset 0 0 0 10px var(--tray-edge),inset 0 10px 26px rgba(0,0,0,.35)}
+[data-theme=neon] .tray{box-shadow:inset 0 0 0 3px var(--tray-edge),0 0 24px rgba(62,230,255,.35),inset 0 0 40px rgba(62,230,255,.18)}
+[data-theme=chalk] .tray{box-shadow:inset 0 0 0 3px var(--tray-edge)}
+.die{width:clamp(92px,19vw,140px);aspect-ratio:1;background:var(--die);border-radius:22%;box-shadow:0 8px 0 var(--die-sh),0 14px 24px rgba(0,0,0,.25);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:clamp(9px,2vw,15px)}
+.die:nth-child(2){transform:rotate(-5deg)}.die:nth-child(3){transform:rotate(4deg)}
+.die i{display:block;margin:14%;border-radius:50%;background:var(--pip);visibility:hidden;box-shadow:inset 0 2px 0 rgba(0,0,0,.25)}
+.die[data-v="1"] i{background:var(--pip1)}
 .die.roll{animation:roll .16s infinite alternate}
-@keyframes roll{from{transform:rotate(-12deg) translateY(-4px)}to{transform:rotate(12deg) translateY(4px)}}
-.sum{font-size:30px}
-.sum b{font-size:64px;font-weight:400;color:var(--red);margin:0 6px}
-h2{font-size:22px;font-weight:400}
-ol{padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-ol li{background:#f1f4f9;border-radius:12px;padding:4px 12px}
-.empty{color:#7c8698}
-@media(prefers-reduced-motion:reduce){.die.roll{animation:none}}
+@keyframes roll{from{transform:rotate(-14deg) translateY(-6px)}to{transform:rotate(12deg) translateY(5px)}}
+.act{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:center}
+.sum{display:flex;align-items:baseline;gap:10px;font-size:24px;color:var(--muted)}
+.sum b{font:400 clamp(60px,11vw,84px)/1 var(--ft),"Malgun Gothic",sans-serif;color:var(--big);min-width:1.2em;text-align:center}
+.sum[hidden]{display:none}
+.main{min-width:230px;min-height:72px;padding:10px 30px;border-radius:20px;background:var(--accent);color:var(--accent-ink);font:400 30px/1 var(--ft),"Malgun Gothic",sans-serif;box-shadow:0 6px 0 var(--accent-sh);transition:transform .08s,box-shadow .08s}
+.main:active{transform:translateY(4px);box-shadow:0 2px 0 var(--accent-sh)}
+.main:disabled{opacity:.6;cursor:default}
+.log{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;color:var(--muted);font-size:17px}
+.log ol{padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.log li{background:var(--chip);color:var(--ink);border-radius:10px;padding:3px 12px;font-size:18px}
+.log li:first-child{background:var(--on);color:var(--on-ink)}
+.log li.empty{background:none;color:var(--muted)}
+[data-theme=chalk] body{font-size:25px}[data-theme=chalk] .seg button{font-size:26px}[data-theme=chalk] .seg span,[data-theme=chalk] .log{font-size:21px}[data-theme=chalk] .log li{font-size:22px}[data-theme=chalk] .switch{font-size:23px}
+@media(prefers-reduced-motion:reduce){.die.roll{animation:none}body{transition:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<h1>주사위 굴리기</h1>
+<header>
+  <h1>주사위 굴리기</h1>
+  <div class="themes" role="group" aria-label="테마">
+    <button data-t="gong" aria-pressed="false"><i style="background:linear-gradient(135deg,#0b4d3f 50%,#ffc93c 50%)"></i>공작소</button>
+    <button data-t="wood" aria-pressed="false"><i style="background:linear-gradient(135deg,#8a5a34 50%,#a12c2c 50%)"></i>나무</button>
+    <button data-t="chalk" aria-pressed="false"><i style="background:linear-gradient(135deg,#24453a 50%,#ffe066 50%)"></i>칠판</button>
+    <button data-t="neon" aria-pressed="false"><i style="background:linear-gradient(135deg,#0d0e1f 50%,#ff4fa3 50%)"></i>밤하늘</button>
+  </div>
+</header>
 <section class="card">
-  <div class="count" role="group" aria-label="주사위 개수"><span>주사위</span><button data-n="1">1개</button><button data-n="2">2개</button><button data-n="3">3개</button><i class="sep" aria-hidden="true"></i><button id="sumBtn" aria-pressed="true">합계 켜짐</button></div>
+  <div class="bar">
+    <div class="seg" role="group" aria-label="주사위 개수"><span>주사위</span><button data-n="1">1개</button><button data-n="2">2개</button><button data-n="3">3개</button></div>
+    <button class="switch" id="sumBtn" role="switch" aria-checked="true">합계 보기<b aria-hidden="true"></b></button>
+  </div>
   <div class="tray" id="tray"></div>
-  <p class="sum" id="sumRow" aria-live="polite">합계<b id="sum">-</b></p>
-  <button class="main" id="go">굴리기</button>
-  <div><h2>최근 10번</h2><ol id="log"></ol></div>
+  <div class="act">
+    <p class="sum" id="sumRow" aria-live="polite">합계<b id="sum">-</b></p>
+    <button class="main" id="go">굴리기</button>
+  </div>
+  <div class="log"><span>최근 10번</span><ol id="log"></ol></div>
 </section>
 </div>
 <script>
 const $=id=>document.getElementById(id);
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* 테마: 고른 것을 기억해 둔다 (막힌 곳에서는 기억만 못 할 뿐 바꾸기는 된다) */
+function setTheme(t){
+  document.documentElement.dataset.theme=t;
+  for(const b of document.querySelectorAll('[data-t]'))b.setAttribute('aria-pressed',b.dataset.t===t);
+  try{localStorage.setItem('bgv-theme',t)}catch(e){}
+}
+let saved='gong';try{saved=localStorage.getItem('bgv-theme')||'gong'}catch(e){}
+for(const b of document.querySelectorAll('[data-t]'))b.addEventListener('click',()=>setTheme(b.dataset.t));
+setTheme(saved);
 /* 3x3 칸 중 점을 찍을 자리 (0~8) */
 const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 let n=2,vals=[1,1],log=[],busy=false,showSum=true;
@@ -62,7 +107,7 @@ function draw(rolling){
   for(const b of document.querySelectorAll('[data-n]'))b.setAttribute('aria-pressed',+b.dataset.n===n);
   $('go').disabled=busy;
   $('sumRow').hidden=!showSum;
-  $('sumBtn').setAttribute('aria-pressed',showSum);$('sumBtn').textContent=showSum?'합계 켜짐':'합계 꺼짐';
+  $('sumBtn').setAttribute('aria-checked',showSum);
   $('log').replaceChildren(...(log.length?log.map(r=>Object.assign(document.createElement('li'),{textContent:r.join('+')+(showSum&&r.length>1?'='+r.reduce((a,b)=>a+b):'')})):[Object.assign(document.createElement('li'),{className:'empty',textContent:'아직 없어요'})]));
 }
 for(const b of document.querySelectorAll('[data-n]'))b.addEventListener('click',()=>{if(busy)return;n=+b.dataset.n;vals=Array(n).fill(1);$('sum').textContent='-';draw()});

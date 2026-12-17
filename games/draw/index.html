@@ -1,48 +1,72 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-theme="gong">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>이름 뽑기</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Black+Han+Sans&family=Gaegu:wght@700&family=Jua&display=swap">
 <style>
-/* 교실 칠판 옆 뽑기 상자: 이름표를 적어 넣고, 상자가 덜컹이다 한 장을 내민다 */
-:root{color-scheme:light;--bg:#2f6b5a;--ink:#1f2b27;--paper:#fffaf0;--tag:#ffd54a;--red:#e2553a}
+/* 테마 네 가지: 공작소, 나무 트레이, 칠판, 밤하늘. 위의 테마 버튼으로 바꾼다 */
+[data-theme=gong]{--bg:#0b4d3f;--bgimg:radial-gradient(circle at 15% 0,#16705a 0,transparent 55%);--title:#fff;--surface:#fff;--ink:#12302a;--muted:#5d7a71;--chip:#e6f0eb;--on:#0b4d3f;--on-ink:#fff;--accent:#ffc93c;--accent-ink:#12302a;--accent-sh:#d39a12;--tray:#13694f;--tray-edge:#0b4d3f;--die:#fff;--die-sh:#bfd2ca;--pip:#12302a;--pip1:#e2553a;--big:#0b4d3f;--ft:"Bagel Fat One";--fb:"Jua";--line:0 solid transparent}
+[data-theme=wood]{--bg:#6b4326;--bgimg:repeating-linear-gradient(90deg,#6b4326 0 46px,#744a2b 46px 92px);--title:#fff4dc;--surface:#fbf3e4;--ink:#3b2414;--muted:#8a6a4c;--chip:#efe1c8;--on:#3b2414;--on-ink:#fbf3e4;--accent:#b8322a;--accent-ink:#fff;--accent-sh:#7d1f19;--tray:#a12c2c;--tray-edge:#8a5a34;--die:#fffaf0;--die-sh:#d8c8a8;--pip:#2a1a0e;--pip1:#b8322a;--big:#b8322a;--ft:"Jua";--fb:"Jua";--line:0 solid transparent}
+[data-theme=chalk]{--bg:#24453a;--bgimg:radial-gradient(ellipse at 50% 25%,#2f5a4b 0,#1b352c 75%);--title:#fffdf5;--surface:rgba(255,255,255,.05);--ink:#fffdf5;--muted:#b9cfc5;--chip:rgba(255,255,255,.1);--on:#ffe066;--on-ink:#1b352c;--accent:#ffe066;--accent-ink:#1b352c;--accent-sh:#b8982a;--tray:#1a3229;--tray-edge:#40685a;--die:#fffdf5;--die-sh:#8fa79d;--pip:#1b352c;--pip1:#e8664a;--big:#ffe066;--ft:"Gaegu";--fb:"Gaegu";--line:3px dashed rgba(255,253,245,.5)}
+[data-theme=neon]{--bg:#0d0e1f;--bgimg:radial-gradient(circle at 85% 0,#3a1a66 0,transparent 50%),radial-gradient(circle at 0 100%,#0b4257 0,transparent 45%);--title:#fff;--surface:#17182e;--ink:#ecebff;--muted:#9a98c7;--chip:#26274c;--on:#3ee6ff;--on-ink:#0d0e1f;--accent:#ff4fa3;--accent-ink:#fff;--accent-sh:#a3205f;--tray:#0f1026;--tray-edge:#3ee6ff;--die:#f3f2ff;--die-sh:#6d6ba8;--pip:#17182e;--pip1:#ff4fa3;--big:#3ee6ff;--ft:"Black Han Sans";--fb:"Jua";--line:0 solid transparent}
+:root{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 Jua,"Malgun Gothic",sans-serif;word-break:keep-all}
+body{margin:0;min-height:100vh;background:var(--bgimg),var(--bg);color:var(--ink);font:20px/1.45 var(--fb),"Malgun Gothic",sans-serif;word-break:keep-all;transition:background .3s}
 h1,h2,p,ol{margin:0}
-.wrap{max-width:1100px;margin:auto;padding:20px 16px 36px}
-h1{color:#fff;font-size:44px;font-weight:400;margin-bottom:14px}
-.grid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px}
-.card{background:var(--paper);border-radius:22px;padding:20px}
-h2{font-size:24px;font-weight:400;margin-bottom:8px}
-label small{display:block;color:#5c6b66;font-size:16px;margin-bottom:6px}
-textarea{width:100%;height:260px;resize:vertical;border:2px solid #c9c2ad;border-radius:14px;padding:10px 12px;font:20px/1.5 Jua,"Malgun Gothic",sans-serif;background:#fff;color:inherit}
-.stage{display:grid;grid-template-rows:auto 1fr auto;gap:14px;text-align:center}
-.left{color:#5c6b66}
-.box{display:grid;place-items:center;min-height:240px;border-radius:20px;background:#fff1c7;border:4px dashed #e3c25a}
-#show{display:inline-block;font-size:clamp(56px,10vw,104px);line-height:1.1;padding:14px 34px;border-radius:18px;background:var(--tag);box-shadow:0 6px 0 #d9a91f}
-#show.idle{background:none;box-shadow:none;color:#9b8a52;font-size:30px}
+button,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0}
+:focus-visible{outline:4px solid var(--accent);outline-offset:3px}
+.wrap{max-width:1100px;margin:auto;padding:22px 18px 40px}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-bottom:16px}
+h1{color:var(--title);font:400 clamp(36px,6vw,52px)/1.1 var(--ft),"Malgun Gothic",sans-serif}
+.themes{display:flex;gap:6px;align-items:center;padding:6px;border-radius:999px;background:rgba(0,0,0,.22)}
+.themes button{display:flex;align-items:center;gap:6px;padding:6px 12px 6px 6px;border-radius:999px;color:#fff;font-size:16px;background:transparent}
+.themes button i{width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.8)}
+.themes button[aria-pressed=true]{background:rgba(255,255,255,.2)}
+.grid{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:18px}
+.card{background:var(--surface);border:var(--line);border-radius:26px;padding:22px;box-shadow:0 18px 40px rgba(0,0,0,.18)}
+h2{font-size:23px;font-weight:400;margin-bottom:8px}
+label small{display:block;color:var(--muted);font-size:17px;margin-bottom:8px}
+textarea{width:100%;height:300px;resize:vertical;border:0;border-radius:16px;padding:12px 14px;line-height:1.55;font-size:22px;background:var(--chip)}
+.stage{display:grid;grid-template-rows:auto 1fr auto auto;gap:16px;text-align:center}
+.left{color:var(--muted);font-size:19px}
+.box{display:grid;place-items:center;min-height:260px;padding:20px;border-radius:22px;background:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.12),transparent 70%),var(--tray);box-shadow:inset 0 0 0 10px var(--tray-edge),inset 0 10px 26px rgba(0,0,0,.35)}
+[data-theme=neon] .box{box-shadow:inset 0 0 0 3px var(--tray-edge),0 0 24px rgba(62,230,255,.35),inset 0 0 40px rgba(62,230,255,.18)}
+[data-theme=chalk] .box{box-shadow:inset 0 0 0 3px var(--tray-edge)}
+#show{display:inline-block;font:400 clamp(56px,10vw,108px)/1.1 var(--ft),"Malgun Gothic",sans-serif;padding:16px 38px;border-radius:20px;background:var(--die);color:var(--pip);box-shadow:0 8px 0 var(--die-sh),0 16px 28px rgba(0,0,0,.28);transform:rotate(-2deg)}
+#show.idle{background:none;box-shadow:none;color:var(--die);opacity:.85;font:400 28px/1.3 var(--fb),"Malgun Gothic",sans-serif;transform:none}
 #show.spin{animation:shake .12s infinite alternate}
-#show.done{animation:pop .4s ease-out}
-@keyframes shake{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
-@keyframes pop{0%{transform:scale(.7)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
-.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
-button{font:22px/1.2 Jua,"Malgun Gothic",sans-serif;min-height:52px;padding:8px 22px;border:0;border-radius:14px;background:#e7e1cf;color:var(--ink);cursor:pointer}
-button.main{background:var(--red);color:#fff;font-size:28px;min-width:200px;min-height:64px}
+#show.done{animation:pop .45s ease-out}
+@keyframes shake{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+@keyframes pop{0%{transform:scale(.7) rotate(-2deg)}70%{transform:scale(1.08) rotate(-2deg)}100%{transform:scale(1) rotate(-2deg)}}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
+.row button{min-height:56px;padding:8px 22px;border-radius:16px;background:var(--chip);font-size:21px}
+.row button.main{min-width:220px;min-height:72px;padding:10px 30px;border-radius:20px;background:var(--accent);color:var(--accent-ink);font:400 30px/1 var(--ft),"Malgun Gothic",sans-serif;box-shadow:0 6px 0 var(--accent-sh)}
+.row button.main:active{transform:translateY(4px);box-shadow:0 2px 0 var(--accent-sh)}
 button:disabled{opacity:.55;cursor:default}
-:focus-visible{outline:4px solid #1d4ed8;outline-offset:2px}
-ol{padding-left:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}
-ol li{background:#fff;border:2px solid #e3dcc6;border-radius:12px;padding:4px 12px}
-ol li b{color:var(--red);font-weight:400;margin-right:4px}
-.empty{color:#8a958f}
-@media(max-width:760px){.grid{grid-template-columns:1fr}textarea{height:150px}}
-@media(prefers-reduced-motion:reduce){#show.spin,#show.done{animation:none}}
+.order h2{font-size:19px;color:var(--muted)}
+ol{padding-left:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+ol li{background:var(--chip);border-radius:12px;padding:4px 14px;font-size:20px}
+ol li b{display:inline-grid;place-items:center;min-width:24px;height:24px;margin-right:6px;border-radius:50%;background:var(--on);color:var(--on-ink);font-weight:400;font-size:15px}
+.empty{background:none!important;color:var(--muted)}
+[data-theme=chalk] body{font-size:25px}[data-theme=chalk] textarea{font-size:26px}[data-theme=chalk] .row button{font-size:25px}[data-theme=chalk] ol li{font-size:24px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}textarea{height:160px}}
+@media(prefers-reduced-motion:reduce){#show.spin,#show.done{animation:none}body{transition:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<h1>이름 뽑기</h1>
+<header>
+  <h1>이름 뽑기</h1>
+  <div class="themes" role="group" aria-label="테마">
+    <button data-t="gong" aria-pressed="false"><i style="background:linear-gradient(135deg,#0b4d3f 50%,#ffc93c 50%)"></i>공작소</button>
+    <button data-t="wood" aria-pressed="false"><i style="background:linear-gradient(135deg,#8a5a34 50%,#a12c2c 50%)"></i>나무</button>
+    <button data-t="chalk" aria-pressed="false"><i style="background:linear-gradient(135deg,#24453a 50%,#ffe066 50%)"></i>칠판</button>
+    <button data-t="neon" aria-pressed="false"><i style="background:linear-gradient(135deg,#0d0e1f 50%,#ff4fa3 50%)"></i>밤하늘</button>
+  </div>
+</header>
 <div class="grid">
   <section class="card">
     <label><h2>이름표</h2><small>한 줄에 한 명씩 적어요</small>
@@ -59,13 +83,22 @@ ol li b{color:var(--red);font-weight:400;margin-right:4px}
     <p class="left" id="left" aria-live="polite"></p>
     <div class="box"><span id="show" class="idle" aria-live="assertive">뽑기를 눌러 보세요</span></div>
     <div class="row"><button class="main" id="go">뽑기</button><button id="reset">처음부터</button></div>
-    <div><h2>뽑힌 순서</h2><ol id="order"></ol></div>
+    <div class="order"><h2>뽑힌 순서</h2><ol id="order"></ol></div>
   </section>
 </div>
 </div>
 <script>
 const $=id=>document.getElementById(id);
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* 테마: 고른 것을 기억해 둔다 (막힌 곳에서는 기억만 못 할 뿐 바꾸기는 된다) */
+function setTheme(t){
+  document.documentElement.dataset.theme=t;
+  for(const b of document.querySelectorAll('[data-t]'))b.setAttribute('aria-pressed',b.dataset.t===t);
+  try{localStorage.setItem('bgv-theme',t)}catch(e){}
+}
+let saved='gong';try{saved=localStorage.getItem('bgv-theme')||'gong'}catch(e){}
+for(const b of document.querySelectorAll('[data-t]'))b.addEventListener('click',()=>setTheme(b.dataset.t));
+setTheme(saved);
 let picked=[],busy=false;
 const all=()=>[...new Set($('names').value.split('\n').map(s=>s.trim()).filter(Boolean))];
 const rest=()=>all().filter(n=>!picked.includes(n));
