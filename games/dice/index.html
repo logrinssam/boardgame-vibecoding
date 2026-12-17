@@ -20,10 +20,16 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 .wrap{max-width:880px;margin:auto;padding:22px 18px 40px}
 header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-bottom:16px}
 h1{color:var(--title);font:400 clamp(36px,6vw,52px)/1.1 var(--ft),"Malgun Gothic",sans-serif;letter-spacing:.01em}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .themes{display:flex;gap:6px;align-items:center;padding:6px;border-radius:999px;background:rgba(0,0,0,.22)}
 .themes button{display:flex;align-items:center;gap:6px;padding:6px 12px 6px 6px;border-radius:999px;color:#fff;font-size:16px;background:transparent}
 .themes button i{width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.8)}
 .themes button[aria-pressed=true]{background:rgba(255,255,255,.2)}
+/* 소리 켜기/끄기 */
+.sound{display:flex;align-items:center;gap:7px;min-height:48px;padding:6px 16px 6px 12px;border-radius:999px;background:rgba(0,0,0,.22);color:#fff;font-size:16px}
+.sound svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sound[aria-pressed=false]{opacity:.7}
+.sound[aria-pressed=true] .off,.sound[aria-pressed=false] .on{display:none}
 .card{background:var(--surface);border:var(--line);border-radius:26px;padding:22px;display:grid;gap:18px;box-shadow:0 18px 40px rgba(0,0,0,.18)}
 .bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
 .seg{display:flex;align-items:center;gap:4px;padding:5px;border-radius:16px;background:var(--chip)}
@@ -35,40 +41,53 @@ h1{color:var(--title);font:400 clamp(36px,6vw,52px)/1.1 var(--ft),"Malgun Gothic
 .switch b::after{content:"";position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
 .switch[aria-checked=true] b{background:var(--on)}
 .switch[aria-checked=true] b::after{transform:translateX(24px)}
-.tray{display:flex;gap:clamp(14px,4vw,34px);justify-content:center;align-items:center;min-height:clamp(190px,32vw,260px);padding:26px;border-radius:22px;background:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.12),transparent 70%),var(--tray);box-shadow:inset 0 0 0 10px var(--tray-edge),inset 0 10px 26px rgba(0,0,0,.35)}
+.tray{position:relative;overflow:hidden;display:flex;gap:clamp(14px,4vw,34px);justify-content:center;align-items:center;min-height:clamp(230px,36vw,300px);padding:62px 26px 30px;border-radius:22px;background:radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.12),transparent 70%),var(--tray);box-shadow:inset 0 0 0 10px var(--tray-edge),inset 0 10px 26px rgba(0,0,0,.35)}
 [data-theme=neon] .tray{box-shadow:inset 0 0 0 3px var(--tray-edge),0 0 24px rgba(62,230,255,.35),inset 0 0 40px rgba(62,230,255,.18)}
 [data-theme=chalk] .tray{box-shadow:inset 0 0 0 3px var(--tray-edge)}
 .die{width:clamp(92px,19vw,140px);aspect-ratio:1;background:var(--die);border-radius:22%;box-shadow:0 8px 0 var(--die-sh),0 14px 24px rgba(0,0,0,.25);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:clamp(9px,2vw,15px)}
-.die:nth-child(2){transform:rotate(-5deg)}.die:nth-child(3){transform:rotate(4deg)}
+.die{transform:rotate(var(--tilt,0deg))}
 .die i{display:block;margin:14%;border-radius:50%;background:var(--pip);visibility:hidden;box-shadow:inset 0 2px 0 rgba(0,0,0,.25)}
 .die[data-v="1"] i{background:var(--pip1)}
-.die.roll{animation:roll .16s infinite alternate}
-@keyframes roll{from{transform:rotate(-14deg) translateY(-6px)}to{transform:rotate(12deg) translateY(5px)}}
+.die.land{animation:glow .9s ease-out}
+@keyframes glow{0%{box-shadow:0 8px 0 var(--die-sh),0 0 0 0 var(--accent)}40%{box-shadow:0 8px 0 var(--die-sh),0 0 0 14px var(--accent)}100%{box-shadow:0 8px 0 var(--die-sh),0 14px 24px rgba(0,0,0,.25)}}
+.tray.bump{animation:bump .25s ease-out}
+@keyframes bump{30%{transform:translateY(4px)}}
+/* 같은 눈이 나오면 위에서 내려오는 띠 */
+.badge{position:absolute;top:12px;left:50%;padding:2px 18px;border:3px solid var(--die);border-radius:999px;background:var(--accent);color:var(--accent-ink);font:400 24px/1.3 var(--ft),"Malgun Gothic",sans-serif;box-shadow:0 4px 0 var(--accent-sh);transform:translate(-50%,-90px);transition:transform .45s cubic-bezier(.3,1.6,.5,1);pointer-events:none}
+.badge.show{transform:translate(-50%,0)}
 .act{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:center}
 .sum{display:flex;align-items:baseline;gap:10px;font-size:24px;color:var(--muted)}
 .sum b{font:400 clamp(60px,11vw,84px)/1 var(--ft),"Malgun Gothic",sans-serif;color:var(--big);min-width:1.2em;text-align:center}
 .sum[hidden]{display:none}
+.sum b.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.4)}}
 .main{min-width:230px;min-height:72px;padding:10px 30px;border-radius:20px;background:var(--accent);color:var(--accent-ink);font:400 30px/1 var(--ft),"Malgun Gothic",sans-serif;box-shadow:0 6px 0 var(--accent-sh);transition:transform .08s,box-shadow .08s}
 .main:active{transform:translateY(4px);box-shadow:0 2px 0 var(--accent-sh)}
-.main:disabled{opacity:.6;cursor:default}
+button:disabled{opacity:.6;cursor:default}
+.seg button:disabled{opacity:.5}
 .log{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;color:var(--muted);font-size:17px}
 .log ol{padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .log li{background:var(--chip);color:var(--ink);border-radius:10px;padding:3px 12px;font-size:18px}
 .log li:first-child{background:var(--on);color:var(--on-ink)}
 .log li.empty{background:none;color:var(--muted)}
+/* 꽃가루: 화면 위에 잠깐 깔렸다가 사라진다. 클릭은 그대로 통과 */
+.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
 [data-theme=chalk] body{font-size:25px}[data-theme=chalk] .seg button{font-size:26px}[data-theme=chalk] .seg span,[data-theme=chalk] .log{font-size:21px}[data-theme=chalk] .log li{font-size:22px}[data-theme=chalk] .switch{font-size:23px}
-@media(prefers-reduced-motion:reduce){.die.roll{animation:none}body{transition:none}}
+@media(prefers-reduced-motion:reduce){.die.land,.tray.bump,.sum b.pop{animation:none}.badge{transition:none}body{transition:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
   <h1>주사위 굴리기</h1>
-  <div class="themes" role="group" aria-label="테마">
-    <button data-t="gong" aria-pressed="false"><i style="background:linear-gradient(135deg,#0b4d3f 50%,#ffc93c 50%)"></i>공작소</button>
-    <button data-t="wood" aria-pressed="false"><i style="background:linear-gradient(135deg,#8a5a34 50%,#a12c2c 50%)"></i>나무</button>
-    <button data-t="chalk" aria-pressed="false"><i style="background:linear-gradient(135deg,#24453a 50%,#ffe066 50%)"></i>칠판</button>
-    <button data-t="neon" aria-pressed="false"><i style="background:linear-gradient(135deg,#0d0e1f 50%,#ff4fa3 50%)"></i>밤하늘</button>
+  <div class="tools">
+    <div class="themes" role="group" aria-label="테마">
+      <button data-t="gong" aria-pressed="false"><i style="background:linear-gradient(135deg,#0b4d3f 50%,#ffc93c 50%)"></i>공작소</button>
+      <button data-t="wood" aria-pressed="false"><i style="background:linear-gradient(135deg,#8a5a34 50%,#a12c2c 50%)"></i>나무</button>
+      <button data-t="chalk" aria-pressed="false"><i style="background:linear-gradient(135deg,#24453a 50%,#ffe066 50%)"></i>칠판</button>
+      <button data-t="neon" aria-pressed="false"><i style="background:linear-gradient(135deg,#0d0e1f 50%,#ff4fa3 50%)"></i>밤하늘</button>
+    </div>
+    <button class="sound" id="soundBtn" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9l5 6M22 9l-5 6"/></svg><span id="soundTxt">소리 켜짐</span></button>
   </div>
 </header>
 <section class="card">
@@ -87,6 +106,7 @@ h1{color:var(--title);font:400 clamp(36px,6vw,52px)/1.1 var(--ft),"Malgun Gothic
 <script>
 const $=id=>document.getElementById(id);
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
 /* 테마: 고른 것을 기억해 둔다 (막힌 곳에서는 기억만 못 할 뿐 바꾸기는 된다) */
 function setTheme(t){
   document.documentElement.dataset.theme=t;
@@ -96,32 +116,148 @@ function setTheme(t){
 let saved='gong';try{saved=localStorage.getItem('bgv-theme')||'gong'}catch(e){}
 for(const b of document.querySelectorAll('[data-t]'))b.addEventListener('click',()=>setTheme(b.dataset.t));
 setTheme(saved);
+/* ---------- 소리: 파일 없이 브라우저가 직접 만든다 (Web Audio) ---------- */
+let soundOn=true;try{soundOn=localStorage.getItem('bgv-sound')!=='off'}catch(e){}
+function setSound(on){
+  soundOn=on;$('soundBtn').setAttribute('aria-pressed',on);$('soundTxt').textContent=on?'소리 켜짐':'소리 꺼짐';
+  try{localStorage.setItem('bgv-sound',on?'on':'off')}catch(e){}
+}
+$('soundBtn').addEventListener('click',()=>setSound(!soundOn));
+setSound(soundOn);
+let ctx=null;
+function audio(){
+  if(!soundOn)return null;
+  const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;
+  if(!ctx)ctx=new A();
+  if(ctx.state==='suspended')ctx.resume();
+  return ctx;
+}
+/* 음 하나: freq(Hz), 언제(초 뒤), 길이, 모양, 크기 */
+function tone(freq,at,len,type='sine',vol=.2){
+  const a=audio();if(!a)return;
+  const t=a.currentTime+at,o=a.createOscillator(),g=a.createGain();
+  o.type=type;o.frequency.value=freq;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+len);
+  o.connect(g).connect(a.destination);o.start(t);o.stop(t+len+.05);
+}
+/* 치익 하는 잡음 한 번 (작은북, 심벌 소리에 쓴다) */
+function hiss(at,len,vol,freq){
+  const a=audio();if(!a)return;
+  const t=a.currentTime+at,buf=a.createBuffer(1,Math.ceil(a.sampleRate*len),a.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();
+  s.buffer=buf;f.type='bandpass';f.frequency.value=freq;f.Q.value=.8;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);
+  s.connect(f).connect(g).connect(a.destination);s.start(t);
+}
+const sfx={
+  rattle(){for(let k=0;k<10;k++)hiss(k*.05+Math.random()*.03,.03,.12,3200+Math.random()*1500)},
+  thud(v){tone(130,0,.18,'sine',.45*v);hiss(0,.06,.2*v,500)},
+  ding(){tone(880,0,.3,'triangle',.15)},
+  fanfare(){
+    hiss(0,.9,.18,6000);
+    [523,659,784].forEach((f,i)=>tone(f,i*.11,.25,'triangle',.22));
+    tone(1047,.33,.8,'triangle',.25);tone(784,.33,.8,'sine',.12);
+  }
+};
+
+/* ---------- 꽃가루: 테마 색으로 터뜨리고, 다 떨어지면 스스로 지운다 ---------- */
+function confetti(x,y,count=140){
+  if(calm)return;
+  const css=getComputedStyle(document.documentElement);
+  const colors=['--accent','--on','--pip1','--big','--die'].map(v=>css.getPropertyValue(v).trim());
+  const c=document.createElement('canvas'),dpr=devicePixelRatio||1,W=innerWidth,H=innerHeight;
+  c.className='confetti';c.width=W*dpr;c.height=H*dpr;document.body.append(c);
+  const g=c.getContext('2d');g.scale(dpr,dpr);
+  const bits=Array.from({length:count},()=>{
+    const ang=-Math.PI/2+(Math.random()-.5)*2.2,sp=500+Math.random()*700;
+    return{x,y,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,r:Math.random()*6.3,vr:(Math.random()-.5)*14,
+      w:8+Math.random()*8,h:5+Math.random()*6,c:colors[Math.floor(Math.random()*colors.length)],round:Math.random()<.3};
+  });
+  let last=performance.now(),start=last;
+  (function frame(now){
+    const dt=Math.min(.05,(now-last)/1000);last=now;
+    g.clearRect(0,0,W,H);
+    let alive=false;
+    for(const b of bits){
+      b.vy+=1300*dt;b.vx*=.985;b.vy*=.985;b.x+=b.vx*dt;b.y+=b.vy*dt;b.r+=b.vr*dt;
+      if(b.y<H+30)alive=true;
+      g.save();g.translate(b.x,b.y);g.rotate(b.r);g.fillStyle=b.c;
+      if(b.round){g.beginPath();g.arc(0,0,b.h/1.6,0,7);g.fill()}
+      else g.fillRect(-b.w/2,-b.h/2*Math.abs(Math.cos(b.r*1.7)),b.w,b.h*Math.abs(Math.cos(b.r*1.7))+1);
+      g.restore();
+    }
+    if(alive&&now-start<4000)requestAnimationFrame(frame);else c.remove();
+  })(last);
+}
+
+/* ---------- 주사위 ---------- */
 /* 3x3 칸 중 점을 찍을 자리 (0~8) */
 const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const TILT=[0,-5,4];
 let n=2,vals=[1,1],log=[],busy=false,showSum=true;
 const rnd=()=>1+Math.floor(Math.random()*6);
-function face(v){const d=document.createElement('div');d.className='die';d.dataset.v=v;d.setAttribute('role','img');d.setAttribute('aria-label',`주사위 ${v}`);
-  for(let i=0;i<9;i++){const p=document.createElement('i');if(PIPS[v].includes(i))p.style.visibility='visible';d.append(p)}return d}
-function draw(rolling){
-  $('tray').replaceChildren(...vals.map(v=>{const d=face(v);if(rolling)d.classList.add('roll');return d}));
-  for(const b of document.querySelectorAll('[data-n]'))b.setAttribute('aria-pressed',+b.dataset.n===n);
+function makeDie(i){
+  const d=document.createElement('div');d.className='die';d.setAttribute('role','img');d.style.setProperty('--tilt',TILT[i]+'deg');
+  for(let k=0;k<9;k++)d.append(document.createElement('i'));
+  return d;
+}
+function setFace(d,v){
+  d.dataset.v=v;d.setAttribute('aria-label',`주사위 ${v}`);
+  [...d.children].forEach((p,k)=>p.style.visibility=PIPS[v].includes(k)?'visible':'hidden');
+}
+/* 개수가 바뀔 때만 주사위를 새로 놓는다. 굴릴 때는 같은 주사위의 눈만 바꾼다 */
+function layDice(){
+  const badge=Object.assign(document.createElement('p'),{className:'badge',id:'badge'});badge.setAttribute('aria-live','polite');
+  $('tray').replaceChildren(badge,...vals.map((v,i)=>{const d=makeDie(i);setFace(d,v);return d}));
+}
+const dice=()=>[...$('tray').querySelectorAll('.die')];
+function draw(){
+  for(const b of document.querySelectorAll('[data-n]')){b.setAttribute('aria-pressed',+b.dataset.n===n);b.disabled=busy}
   $('go').disabled=busy;
   $('sumRow').hidden=!showSum;
   $('sumBtn').setAttribute('aria-checked',showSum);
   $('log').replaceChildren(...(log.length?log.map(r=>Object.assign(document.createElement('li'),{textContent:r.join('+')+(showSum&&r.length>1?'='+r.reduce((a,b)=>a+b):'')})):[Object.assign(document.createElement('li'),{className:'empty',textContent:'아직 없어요'})]));
 }
-for(const b of document.querySelectorAll('[data-n]'))b.addEventListener('click',()=>{if(busy)return;n=+b.dataset.n;vals=Array(n).fill(1);$('sum').textContent='-';draw()});
+/* 한 개가 위에서 굴러 들어와 쿵 떨어지고, 한 번 더 튀었다가 멈춘다 */
+function tumble(d,i,end){
+  const dir=i%2?1:-1,sx=dir*(140+Math.random()*80),tilt=TILT[i],delay=i*110,dur=1150;
+  const a=d.animate([
+    {transform:`translate(${sx}px,-170px) rotate(${-420*dir}deg) rotateX(65deg) scale(.7)`,easing:'cubic-bezier(.5,0,1,1)'},
+    {transform:`translate(${sx*.35}px,0) rotate(${-140*dir}deg) rotateX(15deg) scale(1)`,offset:.42,easing:'cubic-bezier(0,0,.4,1)'},
+    {transform:`translate(${sx*.12}px,-46px) rotate(${-40*dir}deg) rotateY(30deg)`,offset:.64,easing:'cubic-bezier(.5,0,1,1)'},
+    {transform:`translate(0,0) rotate(${tilt-7}deg)`,offset:.84,easing:'ease-out'},
+    {transform:`translate(0,-7px) rotate(${tilt+2}deg)`,offset:.92,easing:'ease-in'},
+    {transform:`rotate(${tilt}deg)`}
+  ],{duration:dur,delay,fill:'backwards'});
+  /* 날아가는 동안 눈이 바뀌다가, 두 번째로 닿기 전에 진짜 눈으로 정해진다 */
+  let t=0;const flip=setInterval(()=>{t+=70;setFace(d,t<delay+dur*.62?rnd():end)},70);
+  setTimeout(()=>{sfx.thud(1);$('tray').classList.remove('bump');void $('tray').offsetWidth;$('tray').classList.add('bump')},delay+dur*.42);
+  setTimeout(()=>sfx.thud(.45),delay+dur*.84);
+  return a.finished.then(()=>{clearInterval(flip);setFace(d,end)});
+}
+for(const b of document.querySelectorAll('[data-n]'))b.addEventListener('click',()=>{if(busy)return;n=+b.dataset.n;vals=Array(n).fill(1);$('sum').textContent='-';layDice();draw()});
 $('sumBtn').addEventListener('click',()=>{showSum=!showSum;draw()});
-$('go').addEventListener('click',()=>{
-  if(busy)return;busy=true;$('sum').textContent='…';
-  const end=vals.map(rnd),t0=performance.now(),dur=calm?200:1000;
-  (function tick(){
-    if(performance.now()-t0<dur){vals=vals.map(rnd);draw(true);setTimeout(tick,90);return}
-    vals=end;busy=false;log.unshift(end);log=log.slice(0,10);
-    $('sum').textContent=end.reduce((a,b)=>a+b);draw();
-  })();
+$('go').addEventListener('click',async()=>{
+  if(busy)return;audio();busy=true;$('sum').textContent='…';$('badge').classList.remove('show');draw();
+  const end=vals.map(rnd),ds=dice();
+  ds.forEach(d=>d.classList.remove('land'));
+  sfx.rattle();
+  if(calm){for(let k=0;k<3;k++){ds.forEach(d=>setFace(d,rnd()));await wait(70)}ds.forEach((d,i)=>setFace(d,end[i]))}
+  else await Promise.all(ds.map((d,i)=>tumble(d,i,end[i])));
+  vals=end;busy=false;log.unshift(end);log=log.slice(0,10);
+  const s=$('sum');s.textContent=end.reduce((a,b)=>a+b);s.classList.remove('pop');void s.offsetWidth;s.classList.add('pop');
+  /* 2개 이상이 모두 같은 눈이면 축하! 모두 6이면 더 크게 */
+  if(n>1&&end.every(v=>v===end[0])){
+    const top=end[0]===6,badge=$('badge');
+    badge.textContent=top?'최고 숫자!':'같은 눈!';badge.classList.add('show');
+    ds.forEach(d=>d.classList.add('land'));
+    sfx.fanfare();
+    const r=$('tray').getBoundingClientRect();confetti(r.left+r.width/2,r.top+r.height*.5,top?220:130);
+  }else sfx.ding();
+  draw();
 });
-draw();
+layDice();draw();
 </script>
 </body>
 </html>
