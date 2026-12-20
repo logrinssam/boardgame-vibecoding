@@ -124,6 +124,16 @@ details.rules .note { color: var(--muted); font-size: 13px; }
   .pile .deck { width: 76px; height: 104px; border-radius: 10px; background: var(--leaf); position: relative;
     box-shadow: 4px 4px 0 var(--line), 8px 8px 0 var(--line); display: grid; place-items: center; color: var(--accent-ink);
     font-family: var(--display); font-size: 22px; }
+  .asked { display: grid; gap: 4px; justify-items: center; }
+  .asked .face { width: 84px; min-height: 96px; border-radius: 10px; background: var(--surface); box-shadow: inset 0 0 0 3px var(--accent), var(--shadow);
+    display: grid; grid-template-rows: 1fr auto; place-items: center; padding: 6px; }
+  .asked .face.pop { animation: askedIn .25s ease; }
+  .asked .g { font-size: 34px; font-family: var(--display); }
+  .asked .g.text { font-size: 22px; color: var(--leaf); }
+  .asked .w { font-family: var(--display); font-size: 15px; line-height: 1.2; word-break: keep-all; }
+  @keyframes askedIn { from { transform: scale(.7); opacity: 0; } }
+  .hostb .asked .face { width: 110px; min-height: 124px; }
+  .hostb .asked .g { font-size: 48px; }
   .learn .big { font-size: 44px; line-height: 1.1; font-family: var(--display); }
   .learn h3 { font-size: 22px; }
 
@@ -197,7 +207,7 @@ details.rules .note { color: var(--muted); font-size: 13px; }
 <header class="bar">
   <div class="grow">
     <h1>고피쉬!</h1>
-    <div class="sub">짝을 모아 별을 가장 많이 얻으면 승리 · 2~5인 · 만 4세 이상</div>
+    <div class="sub">짝을 모아 별을 가장 많이 얻으면 승리 · 2~5인 · 만 7세 이상</div>
   </div>
   <button class="btn ghost small" id="restart" type="button" hidden>처음으로</button>
 </header>
@@ -279,6 +289,7 @@ const Rules = {
   // seats: [{ name, bot, uid }]
   deal(deckKey, seats) {
     const deck = DECKS[deckKey];
+    // 온라인에서 더한 규칙: 2~3인은 15쌍만 씁니다. (원래 게임은 늘 25쌍)
     const pairCount = seats.length <= 3 ? 15 : 25;
     const keys = HB.shuffle([...deck.cards.keys()]).slice(0, pairCount);
     const s = {
@@ -377,6 +388,7 @@ const Rules = {
     s.tn++;
     s.busy = false;
   },
+  // 별이 같을 때 손에 남은 카드가 적은 사람이 앞서는 것은 온라인에서 더한 규칙입니다.
   ranking: (s) => s.players.map((p, i) => ({ i, name: p.name, bot: p.bot, uid: p.uid, s: Rules.stars(s, p), pairs: p.pairs.length, left: p.hand.length }))
     .sort((a, b) => b.s - a.s || a.left - b.left),
   // 모두가 봐도 되는 것만 (손에 든 카드는 장수만)
@@ -440,6 +452,7 @@ function hostStart() {
   const bots = Array.from({ length: nb }, (_, i) => ({ name: names[i] || `컴퓨터${i + 1}`, bot: true }));
   const s = Rules.deal(set.deck, HB.shuffle([...kids.map((k) => ({ name: k.name, uid: k.uid })), ...bots]));
   H.g = Object.assign(s, { phase: "play", step: H.g.step, set });
+  ASKED.n = -1;
   Rules.log(s, `${DECKS[set.deck].name} 묶음으로 시작! ${s.players[0].name} 차례예요.`);
   hostRun();
   return "";
@@ -548,7 +561,22 @@ function seatEl(v, i, onAsk, extra) {
     HB.el("div", { class: "num" }, `손 ${p.n}장 · 짝 ${p.pairs.length} · `, HB.el("span", { class: "stars" }, `★${Rules.stars(v, p)}`)),
     HB.el("div", { class: "bubble" }, p.say || (onAsk ? "눌러서 물어보기" : "")));
 }
-const pileEls = (v) => [HB.el("div", { class: "deck num" }, v.pile), HB.el("div", { class: "label" }, "더미")];
+const pileEls = (v, redraw) => [HB.el("div", { class: "deck num" }, v.pile), HB.el("div", { class: "label" }, "더미"), askedEl(v, redraw)].filter(Boolean);
+// 고피쉬! 때 물어본 카드를 잠깐 보여 줍니다. 실제 게임에서 물어본 사람이 그 카드를 모두에게 보여 주는 것처럼요.
+const ASKED = { n: -1, until: 0, timer: null };
+function askedEl(v, redraw) {
+  const L = v.last;
+  if (!L || L.hit) return null;
+  const fresh = ASKED.n !== L.n; // 처음 그릴 때만 살짝 튀어나오게 (다시 그릴 때마다 움직이지 않게)
+  if (fresh) {
+    ASKED.n = L.n; ASKED.until = Date.now() + 3000;
+    clearTimeout(ASKED.timer); ASKED.timer = redraw ? setTimeout(redraw, 3050) : null;
+  }
+  if (Date.now() >= ASKED.until) return null;
+  const [w, g] = Rules.card(v, L.k);
+  return HB.el("div", { class: "asked" }, HB.el("div", { class: "label" }, `물어본 카드 · ${v.players[L.a].name}`),
+    HB.el("div", { class: "face" + (fresh ? " pop" : "") }, HB.el("span", { class: "g" + (g ? "" : " text") }, g || w.slice(0, 2)), HB.el("span", { class: "w" }, w)));
+}
 function learnEls(v) {
   if (!v.learn) return [HB.el("div", { class: "label" }, "학습 카드"), HB.el("p", { class: "hint" }, "짝을 맞추면 여기서 낱말을 함께 읽어요.")];
   const [w, g, s, d] = Rules.card(v, v.learn.k);
@@ -633,12 +661,12 @@ const LEVELS = [{ value: "easy", label: "쉬움", hint: "컴퓨터가 잘 잊어
 function rulesBox() {
   return HB.el("details", { class: "rules" }, HB.el("summary", {}, "게임 방법"),
     HB.el("ol", {},
-      HB.el("li", {}, "카드를 섞어 5장씩 나눠 갖고, 나머지는 가운데 더미로 둡니다. (2~3인은 15쌍 30장만 사용)"),
+      HB.el("li", {}, "카드를 섞어 5장씩 나눠 갖고, 나머지는 가운데 더미로 둡니다. 받은 카드에 짝이 있으면 처음부터 바로 내려놓습니다."),
       HB.el("li", {}, "내 차례에 내 손에 있는 카드 한 장을 고르고, 물어볼 사람을 한 명 지정합니다."),
       HB.el("li", {}, "그 사람에게 같은 카드가 있으면 받아서 짝을 내려놓고, 한 번 더 합니다."),
-      HB.el("li", {}, "없으면 \"고피쉬!\" — 더미에서 1장을 가져오고 차례가 넘어갑니다. 더미가 비었으면 가져오지 않습니다."),
-      HB.el("li", {}, "누군가의 손에 카드가 한 장도 없으면 끝! 내려놓은 카드의 별이 가장 많은 사람이 이기고, 같으면 손에 남은 카드가 적은 사람이 이깁니다.")),
-    HB.el("p", { class: "note" }, "온라인판 보충 규칙: 처음 받은 카드나 더미에서 가져온 카드로 짝이 맞으면 바로 내려놓습니다."),
+      HB.el("li", {}, "없으면 \"고피쉬!\" — 더미에서 1장을 가져오고 차례가 넘어갑니다. 가져온 카드로 짝이 맞으면 바로 내려놓습니다. 더미가 비었으면 가져오지 않습니다."),
+      HB.el("li", {}, "누군가의 손에 카드가 한 장도 없으면 끝! 내려놓은 카드의 별이 가장 많은 사람이 이깁니다.")),
+    HB.el("p", { class: "note" }, "온라인에서 더한 규칙: 2~3인은 25쌍 가운데 15쌍(30장)만 씁니다. 별이 같으면 손에 남은 카드가 적은 사람이 이깁니다."),
     HB.el("b", {}, "교실에서 함께 하는 법"),
     HB.el("ol", {},
       HB.el("li", {}, "선생님이 큰 화면에서 \"교실에서 함께 → 선생님: 방 만들기\"를 누르면 방 코드가 나와요."),
@@ -653,6 +681,7 @@ function start() {
   const names = HB.shuffle([...HB.BOT_NAMES]);
   const seats = [{ name: "나" }, ...Array.from({ length: opts.bots }, (_, i) => ({ name: names[i], bot: true }))];
   G = Rules.deal(opts.deck, seats);
+  ASKED.n = -1;
   SEL = null;
   restartBtn.hidden = false; restartBtn.textContent = "처음으로";
   buildTable();
@@ -711,7 +740,7 @@ function render() {
     const i = j + 1;
     return seatEl(v, i, myTurn && SEL != null && p.n > 0 ? () => humanAsk(i) : null);
   }));
-  UI.pile.replaceChildren(...pileEls(v));
+  UI.pile.replaceChildren(...pileEls(v, () => G === s && render()));
   UI.learn.replaceChildren(...learnEls(v));
   UI.log.replaceChildren(...logEls(v));
   if (s.last && s.last !== UI.toasted) {
@@ -738,7 +767,7 @@ function finish() {
   const win = v.rank[0];
   app.replaceChildren(HB.el("section", { class: "panel result" },
     HB.el("h2", {}, win.bot ? `${win.name} 승리!` : "내가 이겼어요!"),
-    HB.el("p", { class: "hint" }, "별이 같으면 손에 남은 카드가 적은 사람이 이겨요."),
+    HB.el("p", { class: "hint" }, "별이 같으면 손에 남은 카드가 적은 사람이 이겨요. (온라인에서 더한 규칙)"),
     rankTable(v, -1),
     HB.el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;justify-content:center" },
       HB.el("button", { class: "btn", type: "button", onclick: start }, "한 판 더"),
@@ -913,7 +942,7 @@ function hostBoard() {
     app.replaceChildren(HB.el("section", { class: "panel result hostb" },
       HB.el("div", { class: "label" }, `방 코드 ${Room.code}`),
       HB.el("h2", {}, `${win.name} 승리!`),
-      HB.el("p", { class: "hint" }, "별이 같으면 손에 남은 카드가 적은 사람이 이겨요."),
+      HB.el("p", { class: "hint" }, "별이 같으면 손에 남은 카드가 적은 사람이 이겨요. (온라인에서 더한 규칙)"),
       rankTable(v, -1),
       HB.el("div", { class: "row", style: "justify-content:center" },
         HB.el("button", { class: "btn", type: "button", onclick: hostNewRound }, "같은 방에서 한 판 더"),
@@ -930,7 +959,7 @@ function hostBoard() {
       note ? HB.el("p", { class: "hint", style: "margin:4px 0 0" }, note) : null,
       lastText(v, -1)),
     HB.el("div", { class: "seats" }, ...v.players.map((p, i) => seatEl(v, i, null, { dot: p.bot ? null : on(p), tag: p.bot ? "컴퓨터" : "" }))),
-    HB.el("div", { class: "mid" }, HB.el("div", { class: "panel pile" }, ...pileEls(v)), HB.el("div", { class: "panel learn" }, ...learnEls(v)),
+    HB.el("div", { class: "mid" }, HB.el("div", { class: "panel pile" }, ...pileEls(v, hostRender)), HB.el("div", { class: "panel learn" }, ...learnEls(v)),
       HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "진행 기록"), HB.el("div", { class: "log", "aria-live": "polite" }, ...logEls(v))))));
 }
 
@@ -1023,7 +1052,7 @@ function phoneRender() {
     app.replaceChildren(HB.el("section", { class: "panel result" },
       head(null),
       HB.el("h2", {}, me < 0 ? `${v.rank[0].name} 승리!` : mine === 0 ? "내가 이겼어요!" : `${mine + 1}등이에요!`),
-      me >= 0 && mine > 0 ? HB.el("p", { class: "hint" }, `${v.rank[0].name} 승리! 별이 같으면 손에 남은 카드가 적은 사람이 이겨요.`) : null,
+      me >= 0 && mine > 0 ? HB.el("p", { class: "hint" }, `${v.rank[0].name} 승리! 별이 같으면 손에 남은 카드가 적은 사람이 이겨요. (온라인에서 더한 규칙)`) : null,
       rankTable(v, me),
       HB.el("p", { class: "hint" }, "선생님이 \"한 판 더\"를 누르면 새 판이 열려요.")));
     return;

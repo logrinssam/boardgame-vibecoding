@@ -62,6 +62,11 @@ legend{padding:0;margin-bottom:6px;font-weight:700}
 .pile.best b{background:var(--ink);color:#fff;border-radius:8px}
 .pile b{display:block;margin-top:5px}
 .empty{align-self:center;font-size:15px}
+.pile i{display:block;width:22px;height:22px;margin:4px auto 0;border-radius:50%;font:700 12px/22px 'Noto Sans KR',sans-serif;color:#8a8a96}
+.pile i.one{background:var(--ink);color:#fff}
+.side .how,.side .sum{font-size:15px;font-weight:700}
+.side .sum{background:#fff;border-radius:10px;padding:6px 10px}
+.side.on .sum{background:var(--soft)}
 dialog{border:0;border-radius:22px;padding:24px;width:min(590px,calc(100vw - 32px));max-height:86vh;overflow:auto;color:inherit}
 dialog::backdrop{background:#17171cb0}
 dialog ul{padding-left:1.2em;margin:8px 0 14px}
@@ -91,6 +96,7 @@ dialog ul{padding-left:1.2em;margin:8px 0 14px}
 <li>타일을 가져오면 화살표가 돌아가요. 가로와 세로가 번갈아 바뀌어요.</li>
 <li>이미 있는 색은 그 위에 쌓아요. 새로운 색은 내 줄의 왼쪽 끝이나 오른쪽 끝에 놓아요.</li>
 <li>화살표가 가리키는 줄에 타일이 없으면 바로 끝나요. 가장 높은 더미를 가진 사람이 이겨요.</li>
+<li>내 줄의 맨 왼쪽 더미 아래에는 1 표시가 있어요. 더미는 왼쪽부터 1, 2, 3번이에요.</li>
 <li>높이가 같으면 그 더미가 왼쪽에서 몇 번째인지 봐요. 번호가 작은 사람이 이겨요. 그것도 같으면 두 번째로 높은 더미를 같은 방법으로 비교해요.</li></ul>
 <p>이 화면의 되돌리기와 컴퓨터 상대는 원래 게임에 없는 기능이에요.</p><br>
 <button type="button" class="main" id="close">닫기</button></dialog>
@@ -239,11 +245,19 @@ function show(moved){
   token.hidden=G.pos<0;
   if(G.pos>=0){token.style.left=2+(G.pos%6)*16+1.1+'%';token.style.top=2+Math.floor(G.pos/6)*16+1.1+'%';token.style.rotate=G.dir?'90deg':'0deg'}
   for(const p of [0,1]){
-    const box=$('p'+p),h=el('h2'),top=rank(G.rows[p])[0];box.className='side'+(G.phase!=='end'&&G.turn===p||G.phase==='end'&&[p,-1].includes(judge(G).win)?' on':'');
+    const box=$('p'+p),h=el('h2'),top=rank(G.rows[p])[0],extra=[];box.className='side'+(G.phase!=='end'&&G.turn===p||G.phase==='end'&&[p,-1].includes(judge(G).win)?' on':'');
     h.append(el('span','',G.names[p]),el('span','',top?`최고 ${top[0]}개`:''));
     const t=el('div','tower');if(!G.rows[p].length)t.append(el('p','empty','아직 타일이 없어요.'));
-    G.rows[p].forEach(([c,n],i)=>{const d=el('div','pile'+(fresh&&fresh[0]===p&&fresh[1]===c?' new':'')+(top[1]===i+1?' best':''));for(let k=0;k<n;k++)d.append(tile(c));d.append(el('b','',n));d.setAttribute('role','img');d.setAttribute('aria-label',`${i+1}번째 더미 ${NAME[c]} ${n}개`);t.append(d)});
-    box.replaceChildren(h,t);
+    G.rows[p].forEach(([c,n],i)=>{const d=el('div','pile'+(fresh&&fresh[0]===p&&fresh[1]===c?' new':'')+(top[1]===i+1?' best':''));for(let k=0;k<n;k++)d.append(tile(c));d.append(el('b','',n),el('i',i?'':'one',i+1));d.setAttribute('role','img');d.setAttribute('aria-label',`${i+1}번째 더미 ${NAME[c]} ${n}개`);t.append(d)});
+    /* 화살표가 90도씩 돌아서, 첫 타일을 정한 뒤에는 한 사람은 늘 가로줄, 다른 사람은 늘 세로줄에서 고른다 */
+    if(G.phase==='move'||G.phase==='end')extra.push(el('p','how',(G.dir?1-G.turn:G.turn)===p?'가로줄에서 골라요':'세로줄에서 골라요'));
+    /* 결과: judge()와 같은 기준으로, 가장 높은 더미의 높이와 왼쪽에서 몇 번째인지 보여 준다 */
+    if(G.phase==='end'){
+      const r=judge(G),a=rank(G.rows[p]);
+      extra.push(el('p','sum',a[0]?`가장 높은 더미 ${a[0][0]}개, 왼쪽에서 ${a[0][1]}번째`:'더미가 없어요'));
+      if(r.win>=0&&r.k>0){const x=r.v[p];extra.push(el('p','sum',`${['','두 번째로','세 번째로','네 번째로','다섯 번째로','여섯 번째로'][r.k]} 높은 더미 ${x[0]}개${x[0]?`, 왼쪽에서 ${x[1]}번째`:''}`))}
+    }
+    box.replaceChildren(h,...extra,t);
   }
   $('msg').textContent=text();
   const acts=[];

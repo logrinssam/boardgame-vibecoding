@@ -108,14 +108,12 @@ details.rules .note { color: var(--muted); font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 <style>
-  /* 6가지 색: 모두 공통 토큰(또는 토큰끼리 섞은 색)이라 밝은·어두운 테마 모두에서 바뀝니다. 색마다 모양이 하나씩 짝지어져 있어요. */
+  /* 4가지 색(원래 카드처럼 빨강·초록·노랑·파랑): 모두 공통 토큰이라 밝은·어두운 테마 모두에서 바뀝니다. 색마다 모양이 하나씩 짝지어져 있어요. */
   :root {
     --c0: var(--accent);
     --c1: var(--leaf);
     --c2: var(--sun);
     --c3: var(--sky);
-    --c4: color-mix(in oklch, var(--sky), var(--accent));
-    --c5: var(--muted);
   }
   .seats { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }
   .seat { display: grid; gap: 2px; padding: 10px 12px; position: relative; }
@@ -152,7 +150,7 @@ details.rules .note { color: var(--muted); font-size: 13px; }
     animation: flip .38s ease-out;
   }
   @keyframes flip { from { transform: perspective(700px) rotateY(80deg); opacity: .3; } to { transform: none; opacity: 1; } }
-  .tok { position: absolute; width: 25%; aspect-ratio: 1; transform: translate(-50%, -50%) rotate(var(--rot, 0deg)); transition: transform .25s ease, opacity .25s ease; }
+  .tok { position: absolute; width: 22%; aspect-ratio: 1; transform: translate(-50%, -50%) rotate(var(--rot, 0deg)); transition: transform .25s ease, opacity .25s ease; }
   .tok svg { width: 100%; height: 100%; display: block; overflow: visible; }
   .face.reveal .tok { opacity: .25; }
   .face.reveal .tok.hit { opacity: 1; transform: translate(-50%, -50%) scale(1.22); z-index: 2; }
@@ -198,7 +196,7 @@ details.rules .note { color: var(--muted); font-size: 13px; }
     .opcard { width: 100%; grid-auto-flow: column; justify-content: center; align-items: center; gap: 10px; text-align: left; }
     .opdisc { width: 84px; }
     .opdisc svg { width: 60px; height: 60px; }
-    .face { width: min(230px, 100%); }
+    .face { width: min(270px, 100%); }
     .opdisc { width: 64px; }
     .opdisc svg { width: 44px; height: 44px; }
     .seats .panel { padding: 8px 10px; }
@@ -235,13 +233,13 @@ details.rules .note { color: var(--muted); font-size: 13px; }
   .host-end table { font-size: 18px; }
   .phone-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .phone-head b { font-size: 18px; }
-  .phone-board .face { width: min(210px, 70%); }
+  .phone-board .face { width: min(260px, 82%); }
   .phone-board .opcard { width: 100%; grid-auto-flow: column; justify-content: center; align-items: center; gap: 10px; text-align: left; }
   .phone-board .opdisc { width: 60px; }
   .phone-board .opdisc svg { width: 42px; height: 42px; }
   .phone-board .choices { grid-template-columns: repeat(2, 1fr); }
   .panel.go { box-shadow: inset 0 0 0 3px var(--leaf), var(--shadow); }
-  .myrank { font-family: var(--display); font-size: 72px; line-height: 1; color: var(--accent); }
+  .myrank { font-family: var(--display); font-size: clamp(48px, 16vw, 72px); line-height: 1; color: var(--accent); }
   @media (max-width: 900px) { .host-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -392,8 +390,6 @@ const COLORS = [
   { name: "초록", shape: "square", label: "네모" },
   { name: "노랑", shape: "triangle", label: "세모" },
   { name: "파랑", shape: "diamond", label: "마름모" },
-  { name: "보라", shape: "star", label: "별" },
-  { name: "회색", shape: "hexagon", label: "육각" },
 ];
 const OPS_ALL = ["+", "−", "×", "÷"];
 const OPS_EASY = ["+", "−"];
@@ -403,8 +399,11 @@ const BOT_LEVELS = {
   normal: { min: 3500, max: 6000, err: 0.1 },
   hard: { min: 2000, max: 3500, err: 0.05 },
 };
-// 숫자가 놓일 자리(카드 중심 기준 %): 가운데 1곳 + 둘레 6곳
-const SLOT_COUNT = 7;
+// 원래 카드처럼 한 장에 4가지 색 × 색마다 숫자 2개 = 숫자 8개
+const PAIRS_PER_CARD = 4;
+// 숫자가 놓일 자리(카드 중심 기준 %): 가운데 1곳 + 둘레 7곳
+const SLOT_COUNT = 8;
+const RING_R = 32;
 
 function randInt(rng, a, b) { return a + Math.floor(rng() * (b - a + 1)); }
 function shuffled(arr, rng) {
@@ -427,30 +426,33 @@ function makePair(op, rng) {
   const d = randInt(rng, 2, 9), q = randInt(rng, 1, 9); // ÷
   return { a: d * q, b: d };
 }
-function distractorValue(op, rng) {
-  if (op === "×") return randInt(rng, 1, 9);
-  if (op === "÷") return rng() < 0.5 ? randInt(rng, 2, 9) : randInt(rng, 10, 72);
-  return randInt(rng, 1, 20);
-}
-/** 한 장(라운드): 다음 카드 뒷면의 연산 기호 + 지금 뒤집힌 카드의 숫자 면 */
+/** 한 장(라운드): 다음 카드 뒷면의 연산 기호 + 지금 뒤집힌 카드의 숫자 면.
+ *  숫자 면은 원래 카드처럼 4가지 색이 모두 나오고, 색마다 숫자가 2개씩(모두 8개)이에요.
+ *  어느 색 짝이든 그 연산으로 셈이 되게 만들어서, 기호의 색을 읽어야만 답을 찾을 수 있어요.
+ *  짝마다 셈한 값이 서로 달라서 다른 색으로 셈하면 반드시 틀려요. */
 function makeCard({ ops = OPS_ALL, rng = Math.random } = {}) {
   const op = ops[Math.floor(rng() * ops.length)];
-  const nColors = randInt(rng, 4, 6);
-  const colors = shuffled([0, 1, 2, 3, 4, 5], rng).slice(0, nColors);
+  const colors = shuffled([...COLORS.keys()], rng).slice(0, PAIRS_PER_CARD);
   const opColor = colors[0];
-  const { a, b } = makePair(op, rng);
-  const raw = [{ v: a, c: opColor, hit: true }, { v: b, c: opColor, hit: true },
-    ...colors.slice(1).map((c) => ({ v: distractorValue(op, rng), c, hit: false }))];
+  const pairs = [], results = new Set();
+  for (const c of colors) {
+    let pr = makePair(op, rng);
+    for (let k = 0; k < 40 && results.has(compute(op, pr.a, pr.b)); k++) pr = makePair(op, rng);
+    results.add(compute(op, pr.a, pr.b));
+    pairs.push({ ...pr, c });
+  }
+  const { a, b } = pairs[0];
+  const raw = pairs.flatMap((pr) => [{ v: pr.a, c: pr.c, hit: pr.c === opColor }, { v: pr.b, c: pr.c, hit: pr.c === opColor }]);
   const slots = shuffled([...Array(SLOT_COUNT).keys()], rng);
-  const spin = rng() * 60;
+  const spin = rng() * 360 / (SLOT_COUNT - 1);
   const nums = shuffled(raw, rng).map((n, i) => {
     const s = slots[i];
     let x = 50, y = 50;
     if (s > 0) {
-      const ang = ((s - 1) * 60 + spin) * Math.PI / 180;
-      x = 50 + 30 * Math.cos(ang); y = 50 + 30 * Math.sin(ang);
+      const ang = ((s - 1) * 360 / (SLOT_COUNT - 1) + spin) * Math.PI / 180;
+      x = 50 + RING_R * Math.cos(ang); y = 50 + RING_R * Math.sin(ang);
     }
-    return { ...n, x: x + (rng() - 0.5) * 4, y: y + (rng() - 0.5) * 4, rot: Math.round((rng() - 0.5) * 30) };
+    return { ...n, x: x + (rng() - 0.5) * 2, y: y + (rng() - 0.5) * 2, rot: Math.round((rng() - 0.5) * 30) };
   });
   const answer = compute(op, a, b);
   return { op, opColor, colors, nums, a, b, answer, eq: `${a} ${op} ${b} = ${answer}` };
@@ -466,6 +468,11 @@ function makeChoices(card, rng = Math.random) {
   const { a, b, answer, op } = card;
   const near = [answer + 1, answer - 1, answer + 2, answer - 2];
   const tricky = [a + b, a - b, a * b, a % b === 0 ? a / b : NaN, answer + 10, answer - 10];
+  // 다른 색 짝으로 셈한 값(색을 잘못 본 실수)과, 한 수만 다른 색과 섞은 값
+  for (const c of new Set(card.nums.filter((n) => !n.hit).map((n) => n.c))) {
+    const [x, y] = card.nums.filter((n) => n.c === c).map((n) => n.v);
+    tricky.push(compute(op, Math.max(x, y), Math.min(x, y)));
+  }
   for (const n of card.nums) if (!n.hit) { tricky.push(compute(op, Math.max(n.v, a), Math.min(n.v, a)), compute(op, Math.max(n.v, b), Math.min(n.v, b))); }
   const ok = (v) => Number.isInteger(v) && v >= 0 && v !== answer && v <= 200;
   const pool = [...new Set(shuffled(tricky, rng).filter(ok))];
@@ -491,11 +498,15 @@ function botPlan(card, level, rng = Math.random) {
   return { delay: Math.round(delay), correct, value };
 }
 function makeDeck(count, ops, rng = Math.random) { return Array.from({ length: count }, () => makeCard({ ops, rng })); }
+/** 카드 수로만 순위를 매겨요. 카드 수가 같으면 같은 등수(공동 등수)예요. tied = 같은 등수인 사람이 둘 이상 */
 function rankPlayers(players) {
-  const sorted = [...players].sort((x, y) => y.score - x.score || x.wrong - y.wrong);
+  const sorted = [...players].sort((x, y) => y.score - x.score);
   let rank = 0, prev = null;
-  return sorted.map((p, i) => { if (!prev || p.score !== prev.score || p.wrong !== prev.wrong) rank = i + 1; prev = p; return { p, rank }; });
+  const out = sorted.map((p, i) => { if (!prev || p.score !== prev.score) rank = i + 1; prev = p; return { p, rank }; });
+  out.forEach((r) => { r.tied = out.filter((o) => o.rank === r.rank).length > 1; });
+  return out;
 }
+const rankWord = (r) => `${r.tied ? "공동 " : ""}${r.rank}등`;
 // ==== LOGIC END
 
 // ==== ROOM ENGINE START — 교실 방: 선생님 화면이 돌리는 게임 진행 (화면과 무관. Node 시험이 이 부분만 떼어 돌려요)
@@ -734,6 +745,7 @@ function cpuPanels() {
   HB.choice(cntBox, [
     { value: 20, label: "20장", hint: "짧게 한 판" },
     { value: 40, label: "40장", hint: "넉넉하게" },
+    { value: 60, label: "원래대로 60장", hint: "보드게임 카드 수 그대로" },
   ], opts.count, (v) => (opts.count = v));
   return [
     HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "인원"), botBox),
@@ -754,19 +766,21 @@ function legendPanel() {
 
 function rulesBox() {
   return HB.el("details", { class: "rules" }, HB.el("summary", {}, "게임 방법"),
+    HB.el("p", { class: "note", style: "margin:6px 0 0" }, "원래 보드게임 규칙:"),
     HB.el("ol", {},
-      HB.el("li", {}, "카드 더미 맨 위 카드를 바깥쪽으로 뒤집어 놓아요. 그러면 뒤집힌 카드의 숫자 면과, 더미에 남은 다음 카드 뒷면의 연산 기호(+ − × ÷)가 함께 보여요."),
-      HB.el("li", {}, "연산 기호의 색을 보고, 숫자 면에서 같은 색 숫자 두 개를 찾아요. 같은 색 숫자는 꼭 두 개뿐이에요."),
+      HB.el("li", {}, "카드는 60장이에요. 카드 뒷면에는 색깔 있는 연산 기호(+ − × ÷)가 하나 있고, 앞면에는 4가지 색 숫자가 색마다 2개씩, 모두 8개 있어요."),
+      HB.el("li", {}, "카드 더미 맨 위 카드를 더미 옆에 뒤집어 놓아요. 그러면 뒤집힌 카드의 숫자 면과, 더미에 남은 다음 카드 뒷면의 연산 기호가 함께 보여요."),
+      HB.el("li", {}, "연산 기호의 색을 보고, 숫자 면에서 그 색 숫자 두 개를 찾아요. 기호가 무엇을 할지, 기호의 색이 어느 두 수를 쓸지 알려 줘요."),
       HB.el("li", {}, "두 수를 그 기호로 셈해요. 빼기(−)와 나누기(÷)는 큰 수에서 작은 수를 빼고, 큰 수를 작은 수로 나눠요."),
-      HB.el("li", {}, "가장 먼저 정답을 말한 사람이 그 카드를 가져가요."),
-      HB.el("li", {}, "쉬운 모드에서는 + 와 − 카드만 써요.")),
-    HB.el("p", { class: "note" }, "온라인판 보충 규칙:"),
+      HB.el("li", {}, "가장 먼저 정답을 외친 사람이 그 카드를 가져가요. 틀리게 외친 사람은 그 카드에서는 더 답할 수 없고, 다른 사람 중 먼저 맞힌 사람이 가져가요."),
+      HB.el("li", {}, "카드 더미가 다 떨어지면 게임이 끝나요. 카드를 가장 많이 모은 사람이 이기고, 카드 수가 같으면 함께 이겨요(공동 1등).")),
+    HB.el("p", { class: "note" }, "온라인에서 더한 규칙 (원래 보드게임에는 없어요):"),
     HB.el("ul", { class: "note" },
-      HB.el("li", {}, "한 판에 카드 20장(또는 40장)을 쓰고, 카드를 가장 많이 모은 사람이 이겨요. 같으면 틀린 횟수가 적은 사람이 앞서요."),
-      HB.el("li", {}, "틀린 답을 말하면 그 카드에서는 더 이상 답할 수 없어요."),
-      HB.el("li", {}, "10초 안에 아무도 맞히지 못하거나 모두 틀리면 그 카드는 버려져요."),
-      HB.el("li", {}, "보기 4개 중 하나를 누르거나, 숫자를 직접 쳐서 Enter 로 답해요."),
-      HB.el("li", {}, "색을 구별하기 어렵다면 모양을 보세요. 연산 기호와 같은 모양의 숫자 두 개를 찾으면 돼요.")),
+      HB.el("li", {}, "카드마다 답할 시간이 정해져 있어요(기본 10초). 시간 안에 아무도 맞히지 못하거나 모두 틀리면 그 카드는 버려져요."),
+      HB.el("li", {}, "소리 내어 외치는 대신 보기 4개 중 하나를 누르거나, 숫자를 직접 쳐서 Enter 로 답해요."),
+      HB.el("li", {}, "쉬운 모드에서는 + 와 − 카드만 써요."),
+      HB.el("li", {}, "카드 수를 20장이나 40장으로 줄여 짧게 할 수 있어요."),
+      HB.el("li", {}, "색마다 모양이 정해져 있어요. 색을 구별하기 어렵다면 연산 기호와 같은 모양의 숫자 두 개를 찾으면 돼요.")),
     HB.el("p", { class: "note" }, "교실에서 함께 하는 법:"),
     HB.el("ol", { class: "note" },
       HB.el("li", {}, "선생님이 '교실에서 함께 → 선생님: 방 만들기'를 눌러 TV나 전자칠판에 방 코드를 띄워요."),
@@ -979,9 +993,9 @@ function finish() {
     : meTop ? "내가 이겼어요!" : `${top[0].p.name} 승리!`;
   app.replaceChildren(HB.el("section", { class: "panel result" },
     HB.el("h2", {}, title),
-    HB.el("p", { class: "hint", style: "margin:0;color:var(--muted)" }, `카드 ${G.deck.length}장 중 버려진 카드 ${G.discarded}장 · 같으면 틀린 횟수가 적은 사람이 앞서요.`),
+    HB.el("p", { class: "hint", style: "margin:0;color:var(--muted)" }, `카드 ${G.deck.length}장 중 버려진 카드 ${G.discarded}장 · 카드 수가 같으면 같은 등수예요.`),
     HB.el("table", {}, HB.el("tr", {}, HB.el("th", {}, "순위"), HB.el("th", {}, "이름"), HB.el("th", {}, "카드"), HB.el("th", {}, "틀림")),
-      ...ranked.map((r) => HB.el("tr", {}, HB.el("td", {}, r.rank), HB.el("td", {}, r.p.name), HB.el("td", {}, `${r.p.score}장`), HB.el("td", {}, r.p.wrong)))),
+      ...ranked.map((r) => HB.el("tr", {}, HB.el("td", {}, rankWord(r)), HB.el("td", {}, r.p.name), HB.el("td", {}, `${r.p.score}장`), HB.el("td", {}, r.p.wrong)))),
     HB.el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;justify-content:center" },
       HB.el("button", { class: "btn", type: "button", onclick: start }, "한 판 더"),
       HB.el("button", { class: "btn ghost", type: "button", onclick: renderSetup }, "설정 바꾸기"))));
@@ -1110,7 +1124,8 @@ function renderHostLobby() {
         { value: "all", label: "사칙연산", hint: "+ − × ÷ 모두" }])),
       panel("카드 수", pick("count", [
         { value: 20, label: "20장", hint: "짧게 한 판" },
-        { value: 40, label: "40장", hint: "넉넉하게" }])),
+        { value: 40, label: "40장", hint: "넉넉하게" },
+        { value: 60, label: "원래대로 60장", hint: "보드게임 카드 수 그대로" }])),
       panel("한 장에 답할 시간", pick("ms", [7000, 10000, 15000, 20000].map((ms) => ({ value: ms, label: `${ms / 1000}초`, hint: ms === 10000 ? "기본" : "" })))),
       panel("컴퓨터도 함께 (0~5명)", pick("bots", [0, 1, 2, 3, 4, 5].map((n) => ({ value: n, label: n ? `${n}명` : "없음" })))),
       panel("컴퓨터 실력", pick("level", [
@@ -1187,9 +1202,9 @@ function renderHostEnd() {
   const title = !top.length ? "게임 끝!" : top.length > 1 ? `${top.map((r) => r.p.n).join(", ")} 공동 1등!` : `${top[0].p.n} 1등!`;
   app.replaceChildren(HB.el("section", { class: "panel result host-end" },
     HB.el("h2", {}, title),
-    HB.el("p", { style: "margin:0;color:var(--muted)" }, `카드 ${S.set.count}장 중 버려진 카드 ${S.disc}장 · 같으면 틀린 횟수가 적은 사람이 앞서요.`),
+    HB.el("p", { style: "margin:0;color:var(--muted)" }, `카드 ${S.set.count}장 중 버려진 카드 ${S.disc}장 · 카드 수가 같으면 같은 등수예요.`),
     HB.el("table", {}, HB.el("tr", {}, HB.el("th", {}, "순위"), HB.el("th", {}, "이름"), HB.el("th", {}, "카드"), HB.el("th", {}, "틀림")),
-      ...ranked.map((r) => HB.el("tr", {}, HB.el("td", {}, r.rank), HB.el("td", {}, r.p.n, r.p.b ? HB.el("span", { class: "tag" }, "컴퓨터") : null),
+      ...ranked.map((r) => HB.el("tr", {}, HB.el("td", {}, rankWord(r)), HB.el("td", {}, r.p.n, r.p.b ? HB.el("span", { class: "tag" }, "컴퓨터") : null),
         HB.el("td", {}, `${r.p.s}장`), HB.el("td", {}, r.p.w)))),
     HB.el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;justify-content:center" },
       HB.el("button", { class: "btn", type: "button", onclick: () => rhStart() }, "한 판 더"),
@@ -1281,10 +1296,10 @@ function phoneEnd(g, me) {
   app.replaceChildren(HB.el("section", { class: "panel result" },
     HB.el("span", { class: "chip num" }, `방 코드 ${Room.code}`),
     HB.el("div", { class: "label" }, `${me.n}의 순위`),
-    HB.el("div", { class: "myrank num" }, `${mine.rank}등`),
-    HB.el("p", { style: "margin:0" }, `${mine.rank === 1 ? "1등이에요! " : ""}카드 ${me.s}장 · 틀림 ${me.w}번 · 모두 ${g.p.length}명`),
+    HB.el("div", { class: "myrank num" }, rankWord(mine)),
+    HB.el("p", { style: "margin:0" }, `${mine.rank === 1 ? (mine.tied ? "함께 1등이에요! " : "1등이에요! ") : ""}카드 ${me.s}장 · 틀림 ${me.w}번 · 모두 ${g.p.length}명`),
     HB.el("table", {}, HB.el("tr", {}, HB.el("th", {}, "순위"), HB.el("th", {}, "이름"), HB.el("th", {}, "카드")),
-      ...ranked.slice(0, 5).map((r) => HB.el("tr", {}, HB.el("td", {}, r.rank), HB.el("td", {}, r.p.n), HB.el("td", {}, `${r.p.s}장`)))),
+      ...ranked.slice(0, 5).map((r) => HB.el("tr", {}, HB.el("td", {}, rankWord(r)), HB.el("td", {}, r.p.n), HB.el("td", {}, `${r.p.s}장`)))),
     HB.el("p", { class: "status", style: "margin:0" }, "선생님이 다음 판을 시작하면 바로 이어져요.")));
 }
 function phonePlay(g) {
@@ -1335,8 +1350,8 @@ function phoneUpdate() {
   const can = g.phase === "play" && !me.l && !my.pending && !up;
   const ranked = rhRank(g), mine = ranked.find((r) => r.p.id === uid);
   E.score.textContent = `내 카드 ${me.s}장`;
-  E.rank.textContent = `${mine.rank}등 / ${g.p.length}명`;
-  E.top.textContent = ranked.slice(0, 3).map((r) => `${r.rank}등 ${r.p.n} ${r.p.s}장`).join(" · ");
+  E.rank.textContent = `${rankWord(mine)} / ${g.p.length}명`;
+  E.top.textContent = ranked.slice(0, 3).map((r) => `${rankWord(r)} ${r.p.n} ${r.p.s}장`).join(" · ");
   E.log.textContent = g.log || "";
   if (E.face) {
     E.face.classList.toggle("reveal", show);
