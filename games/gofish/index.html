@@ -155,6 +155,42 @@ details.rules .note { color: var(--muted); font-size: 13px; }
     .pile { grid-auto-flow: column; justify-content: start; gap: 14px; }
     .card { width: calc(33.3% - 7px); min-width: 0; }
   }
+  .backs { overflow: hidden; }
+  /* 교실 방 */
+  [hidden] { display: none !important; }
+  .field { width: 100%; border: 2px solid var(--line); border-radius: 12px; padding: 10px 14px; font: inherit; font-size: 18px; background: var(--surface); color: var(--ink); margin: 6px 0 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .bigcode { font-family: var(--display); font-size: clamp(34px, 9vw, 120px); line-height: 1.05; letter-spacing: .06em; color: var(--accent); }
+  .link { word-break: break-all; color: var(--sky); font-size: 15px; }
+  .who-list { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 8px 0 0; padding: 0; }
+  .who-list li { background: var(--bg); border-radius: 999px; padding: 6px 14px; display: inline-flex; gap: 6px; align-items: center; font-weight: 700; }
+  .who-list li.watch { color: var(--muted); font-weight: 400; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--leaf); flex: none; display: inline-block; }
+  .dot.off { background: #b9c4bf; }
+  .warn { color: var(--accent); font-weight: 700; min-height: 1.4em; margin: 4px 0 0; }
+  .turnline { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .turnline h2 { font-size: 28px; }
+  .res { font-family: var(--display); font-size: 19px; line-height: 1.35; margin: 0; }
+  .res.hit { color: var(--leaf); }
+  .res.miss { color: var(--accent); }
+  .myturn { box-shadow: inset 0 0 0 4px var(--leaf), var(--shadow); }
+  .tag { font-size: 12px; color: var(--muted); }
+  .result tr.mine td { font-weight: 700; background: var(--bg); }
+  body.wide .wrap, body.wide .bar { max-width: 1500px; }
+  .hostb .turnline h2 { font-size: clamp(28px, 4vw, 52px); }
+  .hostb .res { font-size: clamp(20px, 2.4vw, 32px); }
+  .hostb .seat .who b { font-size: 24px; }
+  .hostb .seat .num { font-size: 17px; }
+  .hostb .bubble { font-size: 18px; color: var(--ink); }
+  .hostb .log { font-size: 16px; max-height: 300px; }
+  .hostb .learn .big { font-size: 64px; }
+  .hostb .learn h3 { font-size: 30px; }
+  @media (max-width: 720px) {
+    .turnline h2 { font-size: 22px; }
+    .res { font-size: 17px; }
+    .hostb .seat .who b { font-size: 16px; }
+    .hostb .seat .num, .hostb .bubble { font-size: 13px; }
+  }
 </style>
 </head>
 <body>
@@ -214,6 +250,7 @@ const HB = {
 };
 </script>
 <script>
+/* RULES-START */
 // ── 카드 묶음: 각 묶음 25쌍(50장). 별은 낱말 난이도이자 점수입니다.
 const DECKS = {
   hangul: { name: "한글 낱말", hint: "받침 없는 낱말부터 어려운 낱말까지", cards: [
@@ -234,21 +271,356 @@ const DECKS = {
     ["튀르키예","",3,"수도 앙카라"],["케냐","",3,"수도 나이로비"],["페루","",3,"수도 리마"],["노르웨이","",3,"수도 오슬로"],["몽골","",3,"수도 울란바토르"],["아르헨티나","",3,"수도 부에노스아이레스"],["뉴질랜드","",3,"수도 웰링턴"],["포르투갈","",3,"수도 리스보아(리스본)"]] },
 };
 
+// ───────────────────────── 규칙: "컴퓨터와 하기"와 교실 방(선생님 화면)이 같은 코드를 씁니다.
+// 상태 s는 JSON으로 그대로 옮길 수 있는 값만 담습니다. (교실 방에서는 이 상태를 그대로 올려 둡니다)
+const Rules = {
+  card: (s, k) => DECKS[s.deckKey].cards[k],
+  stars: (s, p) => p.pairs.reduce((t, k) => t + Rules.card(s, k)[2], 0),
+  // seats: [{ name, bot, uid }]
+  deal(deckKey, seats) {
+    const deck = DECKS[deckKey];
+    const pairCount = seats.length <= 3 ? 15 : 25;
+    const keys = HB.shuffle([...deck.cards.keys()]).slice(0, pairCount);
+    const s = {
+      deckKey, pile: HB.shuffle(keys.flatMap((k) => [k, k])), turn: 0, tn: 0, asks: 0,
+      busy: false, over: false, quiet: 0, pending: null, learn: null, last: null, log: [],
+      players: seats.map((x) => ({ name: x.name, bot: !!x.bot, uid: x.uid || null, hand: [], pairs: [], say: "", known: [] })),
+    };
+    for (let r = 0; r < 5; r++) for (const p of s.players) p.hand.push(s.pile.pop());
+    for (const p of s.players) Rules.layAllPairs(s, p);
+    return s;
+  },
+  log(s, msg) { s.log.unshift(msg); if (s.log.length > 40) s.log.length = 40; },
+  layAllPairs(s, p) {
+    const seen = new Map();
+    for (const k of p.hand) seen.set(k, (seen.get(k) || 0) + 1);
+    for (const [k, n] of seen) if (n >= 2) Rules.layPair(s, p, k, true);
+  },
+  layPair(s, p, k, silent) {
+    let removed = 0;
+    p.hand = p.hand.filter((x) => (x === k && removed < 2 ? (removed++, false) : true));
+    p.pairs.push(k);
+    p.known = p.known.filter((x) => x !== k);
+    s.quiet = 0;
+    if (!silent) s.learn = { k, who: p.name, bot: p.bot };
+  },
+  // 지금 a가 t에게 k를 물어볼 수 있나요? (교실 방에서 학생 행동을 검사할 때도 씁니다)
+  canAsk(s, a, t, k) {
+    if (!s || s.over || s.busy || s.pending || a !== s.turn) return false;
+    const n = s.players.length;
+    if (!Number.isInteger(t) || t < 0 || t >= n || t === a || !s.players[t].hand.length) return false;
+    return Number.isInteger(k) && s.players[a].hand.includes(k);
+  },
+  // 한 번의 질문 (사람·컴퓨터 공통): 먼저 묻고(askStart), 잠시 뒤 답을 듣습니다(askResolve).
+  askStart(s, a, t, k, auto) {
+    const A = s.players[a];
+    A.say = `${s.players[t].name}, "${Rules.card(s, k)[0]}" 있어?`;
+    // 질문한 사람은 그 카드를 갖고 있다는 사실이 모두에게 공개됩니다.
+    if (!A.known.includes(k)) A.known.push(k);
+    s.pending = { a, t, k, auto: !!auto };
+    s.busy = true;
+  },
+  askResolve(s) {
+    const { a, t, k, auto } = s.pending;
+    s.pending = null;
+    const A = s.players[a], T = s.players[t], word = Rules.card(s, k)[0], tag = auto ? " (자동으로 진행했어요)" : "";
+    const last = s.last = { n: ++s.asks, a, t, k, hit: false, drawn: null, pair: null, auto: !!auto };
+    const idx = T.hand.indexOf(k);
+    if (idx >= 0) {
+      T.hand.splice(idx, 1);
+      T.say = "여기 있어!";
+      A.hand.push(k);
+      Rules.layPair(s, A, k);
+      last.hit = true; last.pair = k;
+      Rules.log(s, `${A.name} → ${T.name}: "${word}" 성공! 짝 완성 (${HB.stars(Rules.card(s, k)[2])})${tag}`);
+      return last;
+    }
+    T.say = "고피쉬!";
+    Rules.log(s, `${A.name} → ${T.name}: "${word}" 없음, 고피쉬!${tag}`);
+    s.quiet++;
+    if (s.pile.length) {
+      const drawn = s.pile.pop();
+      A.hand.push(drawn);
+      last.drawn = drawn;
+      if (A.hand.filter((x) => x === drawn).length >= 2) {
+        Rules.layPair(s, A, drawn);
+        last.pair = drawn;
+        Rules.log(s, `${A.name}: 더미에서 짝을 찾았어요! (${Rules.card(s, drawn)[0]})`);
+      }
+    }
+    return last;
+  },
+  // 컴퓨터의 선택 (교실 방에서 나간 학생 대신 둘 때도 씁니다)
+  botChoose(s, i, level) {
+    const me = s.players[i];
+    const others = s.players.map((p, j) => j).filter((j) => j !== i && s.players[j].hand.length);
+    const mine = [...new Set(me.hand)];
+    if (level === "normal") {
+      for (const k of HB.shuffle([...mine])) {
+        const t = others.find((j) => s.players[j].known.includes(k));
+        if (t !== undefined) return [t, k];
+      }
+    } else if (Math.random() < 0.3) {
+      for (const k of mine) {
+        const t = others.find((j) => s.players[j].known.includes(k));
+        if (t !== undefined) return [t, k];
+      }
+    }
+    const t = others.sort((a, b) => s.players[b].hand.length - s.players[a].hand.length)[Math.random() < 0.6 ? 0 : Math.floor(Math.random() * others.length)];
+    return [t, HB.pick(mine)];
+  },
+  ended: (s) => s.players.some((p) => p.hand.length === 0) || s.quiet > 60,
+  // 질문이 끝나면: 말풍선을 지우고, 못 받았으면 다음 사람 차례
+  endTurn(s, again) {
+    s.players.forEach((q) => (q.say = ""));
+    if (!again) s.turn = (s.turn + 1) % s.players.length;
+    s.tn++;
+    s.busy = false;
+  },
+  ranking: (s) => s.players.map((p, i) => ({ i, name: p.name, bot: p.bot, uid: p.uid, s: Rules.stars(s, p), pairs: p.pairs.length, left: p.hand.length }))
+    .sort((a, b) => b.s - a.s || a.left - b.left),
+  // 모두가 봐도 되는 것만 (손에 든 카드는 장수만)
+  publicView(s) {
+    const L = s.last;
+    return {
+      deckKey: s.deckKey, phase: s.phase, step: s.step, turn: s.turn, tn: s.tn, busy: s.busy, over: s.over,
+      pile: s.pile.length, learn: s.learn, log: s.log.slice(0, 30), set: s.set,
+      last: L && { n: L.n, a: L.a, t: L.t, k: L.k, hit: L.hit, drew: L.drawn != null, pair: L.pair, auto: L.auto },
+      players: s.players.map((p) => ({ name: p.name, bot: p.bot, uid: p.uid, n: p.hand.length, pairs: [...p.pairs], say: p.say })),
+      rank: s.over ? Rules.ranking(s) : null,
+    };
+  },
+  // 학생 휴대폰: 공개 정보 + 내 손 (내가 더미에서 가져온 카드도 나만 봅니다)
+  phoneView(s, uid) {
+    const v = Rules.publicView(s);
+    v.me = uid ? s.players.findIndex((p) => p.uid === uid) : -1;
+    v.hand = v.me >= 0 ? [...s.players[v.me].hand] : [];
+    if (v.me >= 0 && v.last && v.last.a === v.me) v.last.drawn = s.last.drawn;
+    return v;
+  },
+};
+
+// 묻기 → 잠깐 → 답. show()는 화면을 그리거나(컴퓨터와 하기) 방에 올립니다(교실 방).
+async function playAsk(s, a, t, k, show, auto) {
+  Rules.askStart(s, a, t, k, auto);
+  show();
+  await HB.sleep(700);
+  const res = Rules.askResolve(s);
+  show();
+  await HB.sleep(800);
+  return res;
+}
+/* RULES-END */
+
+/* HOST-START: 교실 방의 선생님 화면이 게임을 돌립니다.
+   H.g를 그대로 방에 올립니다. 선생님 화면을 새로 고쳐도 이어서 하려면 손에 든 카드까지 모두 올려 두어야 해서,
+   학생이 개발자 도구로 들여다보면 다른 사람 카드를 볼 수는 있습니다. 교실에서 쓰기에는 괜찮다고 보고 이렇게 했습니다.
+   화면에는 publicView / phoneView만 그립니다. */
+const H = { g: null, running: false, timer: null, timerStep: null, timerAt: 0, autoMs: 20000 };
+
+function hostPub() {
+  const g = H.g;
+  g.step = (g.step || 0) + 1;
+  try { Promise.resolve(Room.publish(g)).catch((e) => console.error(e)); } catch (e) { console.error(e); }
+  hostRender();
+}
+
+// 자리 정하기: 먼저 들어온 학생부터 자리 수만큼, 빈자리는 (켜 두면) 컴퓨터
+function hostSeatsFor(set, list) {
+  const kids = list.filter((p) => p.on !== false).slice(0, set.seats);
+  const nb = set.fill ? Math.max(0, set.seats - kids.length) : 0;
+  return { kids, nb, total: kids.length + nb };
+}
+
+function hostStart() {
+  const set = H.g.set, { kids, nb, total } = hostSeatsFor(set, Room.players());
+  if (!kids.length) return "학생이 한 명 이상 들어와야 해요.";
+  if (total < 2) return "2명 이상이어야 해요. 학생을 더 기다리거나 빈자리를 컴퓨터로 채워요.";
+  const names = HB.shuffle(HB.BOT_NAMES.filter((n) => !kids.some((k) => k.name === n)));
+  const bots = Array.from({ length: nb }, (_, i) => ({ name: names[i] || `컴퓨터${i + 1}`, bot: true }));
+  const s = Rules.deal(set.deck, HB.shuffle([...kids.map((k) => ({ name: k.name, uid: k.uid })), ...bots]));
+  H.g = Object.assign(s, { phase: "play", step: H.g.step, set });
+  Rules.log(s, `${DECKS[set.deck].name} 묶음으로 시작! ${s.players[0].name} 차례예요.`);
+  hostRun();
+  return "";
+}
+
+async function hostRun() {
+  const s = H.g;
+  if (!s || s.phase !== "play" || H.running) return;
+  H.running = true;
+  try {
+    while (H.g === s && s.phase === "play") {
+      if (s.pending) { // 선생님 화면을 새로 고쳤을 때 묻던 중이었다면 답부터
+        const res = Rules.askResolve(s);
+        hostPub();
+        await HB.sleep(800);
+        if (H.g !== s) return;
+        Rules.endTurn(s, res.hit);
+        continue;
+      }
+      if (Rules.ended(s)) { hostFinish(s); return; }
+      const p = s.players[s.turn];
+      if (!p.bot) { s.busy = false; hostPub(); hostCheck(); return; } // 학생 차례: 휴대폰을 기다립니다.
+      s.busy = true; hostPub();
+      await HB.sleep(600);
+      if (H.g !== s) return;
+      const [t, k] = Rules.botChoose(s, s.turn, s.set.level);
+      const res = await playAsk(s, s.turn, t, k, hostPub);
+      if (H.g !== s) return;
+      Rules.endTurn(s, res.hit);
+    }
+  } finally { H.running = false; }
+}
+
+async function hostAsk(a, t, k, auto) {
+  const s = H.g;
+  hostDisarm();
+  const res = await playAsk(s, a, t, k, hostPub, auto);
+  if (H.g !== s) return;
+  Rules.endTurn(s, res.hit);
+  hostRun();
+}
+
+// 학생 행동 받기: 차례·단계 번호·손에 있는 카드·물을 수 있는 사람인지 모두 확인하고, 아니면 버립니다.
+function hostOnAct(uid, a) {
+  const s = H.g;
+  if (!s || s.phase !== "play" || !a || a.type !== "ask" || a.step !== s.step) return false;
+  const i = s.turn, p = s.players[i];
+  if (!p || p.bot || p.uid !== uid) return false;
+  if (!Rules.canAsk(s, i, a.target, a.key)) return false;
+  hostAsk(i, a.target, a.key, false);
+  return true;
+}
+
+function hostFinish(s) {
+  s.over = true; s.phase = "over"; s.busy = false;
+  hostDisarm();
+  hostPub();
+}
+
+function hostNewRound() {
+  hostDisarm();
+  H.g = { phase: "lobby", step: H.g.step, set: H.g.set };
+  hostPub();
+}
+
+// 차례인 학생이 나가 있으면 20초 뒤 컴퓨터가 대신 둡니다. 돌아오면 다시 직접 해요.
+const hostOffline = (uid) => { const p = Room.room && Room.room.players && Room.room.players[uid]; return !p || p.on === false; };
+function hostDisarm() { clearTimeout(H.timer); H.timer = null; H.timerStep = null; }
+function hostCheck() {
+  const s = H.g;
+  const p = s && s.phase === "play" && !s.busy && !s.pending && s.players[s.turn];
+  if (!p || p.bot || !hostOffline(p.uid)) { if (H.timer) { hostDisarm(); hostRender(); } return; }
+  if (H.timer && H.timerStep === s.step) return;
+  hostDisarm();
+  const step = H.timerStep = s.step;
+  H.timerAt = Date.now() + H.autoMs;
+  H.timer = setTimeout(() => {
+    H.timer = null; H.timerStep = null;
+    if (H.g !== s || s.step !== step || !hostOffline(p.uid)) return;
+    const [t, k] = Rules.botChoose(s, s.turn, s.set.level);
+    if (Rules.canAsk(s, s.turn, t, k)) hostAsk(s.turn, t, k, true);
+  }, H.autoMs);
+  hostRender();
+}
+/* HOST-END */
+
+// ───────────────────────── 화면 조각 (컴퓨터와 하기·선생님 화면·학생 휴대폰 공통)
 const app = document.getElementById("app");
-const opts = { deck: "hangul", bots: 2, level: "normal" };
-let G = null; // 게임 상태
+const restartBtn = document.getElementById("restart");
+const opts = { mode: "local", deck: "hangul", bots: 2, level: "normal" };
+let G = null;    // 컴퓨터와 하기의 게임 상태
+let SEL = null;  // 내가 고른 카드
+let UI = null;   // 컴퓨터와 하기의 화면 상자
+let MODE = "local"; // local | host | phone
+
+function seatEl(v, i, onAsk, extra) {
+  const p = v.players[i];
+  return HB.el(onAsk ? "button" : "div", {
+    class: "panel seat" + (onAsk ? " can-ask" : "") + (v.turn === i && !v.over ? " active" : ""),
+    type: onAsk ? "button" : null, onclick: onAsk || null,
+    "aria-label": onAsk ? `${p.name}에게 물어보기` : null,
+  },
+    HB.el("div", { class: "who" }, HB.el("b", {}, extra && extra.dot != null ? HB.el("i", { class: "dot" + (extra.dot ? "" : " off"), style: "margin-right:6px" }) : null, p.name),
+      v.turn === i && !v.over ? HB.el("span", { class: "chip turn" }, "차례") : extra && extra.tag ? HB.el("span", { class: "tag" }, extra.tag) : null),
+    HB.el("div", { class: "backs", "aria-label": `카드 ${p.n}장` }, ...Array.from({ length: p.n }, () => HB.el("i"))),
+    HB.el("div", { class: "num" }, `손 ${p.n}장 · 짝 ${p.pairs.length} · `, HB.el("span", { class: "stars" }, `★${Rules.stars(v, p)}`)),
+    HB.el("div", { class: "bubble" }, p.say || (onAsk ? "눌러서 물어보기" : "")));
+}
+const pileEls = (v) => [HB.el("div", { class: "deck num" }, v.pile), HB.el("div", { class: "label" }, "더미")];
+function learnEls(v) {
+  if (!v.learn) return [HB.el("div", { class: "label" }, "학습 카드"), HB.el("p", { class: "hint" }, "짝을 맞추면 여기서 낱말을 함께 읽어요.")];
+  const [w, g, s, d] = Rules.card(v, v.learn.k);
+  return [HB.el("div", { class: "label" }, `학습 카드 · ${v.learn.who}의 짝`),
+    HB.el("div", { class: "big" }, g || w.slice(0, 1)),
+    HB.el("h3", {}, w, " ", HB.el("span", { class: "stars" }, HB.stars(s))),
+    d ? HB.el("p", { class: "hint" }, d) : null].filter(Boolean);
+}
+const logEls = (v, n = 40) => v.log.slice(0, n).map((m) => HB.el("p", {}, m));
+function cardEl(v, k, extra = {}) {
+  const [w, g, s, d] = Rules.card(v, k);
+  return HB.el("button", { class: "card", type: "button", ...extra },
+    HB.el("span", { class: "w" }, w),
+    HB.el("span", { class: "g" + (g ? "" : " text") }, g || w.slice(0, 2)),
+    HB.el("span", {}, HB.el("span", { class: "stars" }, HB.stars(s)), d ? HB.el("span", { class: "d", style: "display:block" }, d) : null));
+}
+const pairChips = (v, pairs) => pairs.length ? HB.el("div", { class: "pairs", style: "margin-top:10px" }, ...pairs.map((k) => HB.el("span", { class: "chip" }, Rules.card(v, k)[0], " ", HB.el("span", { class: "stars" }, HB.stars(Rules.card(v, k)[2]))))) : null;
+
+// 마지막 질문의 결과. me가 물어본 사람이면 그 사람 휴대폰용 문장
+function lastText(v, me) {
+  const L = v.last;
+  if (!L) return null;
+  const A = v.players[L.a].name, T = v.players[L.t].name, w = Rules.card(v, L.k)[0];
+  const pw = L.pair != null ? Rules.card(v, L.pair) : null;
+  let t, cls = L.hit ? "hit" : "miss";
+  if (me === L.a) {
+    t = L.hit ? `성공! ${T}에게서 "${w}"를 받아 짝 완성 ${HB.stars(pw[2])}` : `고피쉬! ${T}에게 "${w}"가 없었어요.`;
+    if (!L.hit) {
+      t += L.drawn != null ? ` 더미에서 "${Rules.card(v, L.drawn)[0]}"를 가져왔어요.` : L.drew ? " 더미에서 1장 가져왔어요." : " 더미가 비어서 가져오지 않아요.";
+      if (pw) { t += ` 짝을 찾았어요! ${HB.stars(pw[2])}`; cls = "hit"; }
+    }
+  } else {
+    t = `${A} → ${T}: "${w}" ` + (L.hit ? `성공! 짝 완성 ${HB.stars(pw[2])}` : "고피쉬!");
+    if (!L.hit && pw) t += ` · 더미에서 짝 (${pw[0]})`;
+  }
+  if (L.auto) t = (me === L.a ? "자동으로 진행했어요. " : "") + t + (me === L.a ? "" : " (자동으로 진행했어요)");
+  return HB.el("p", { class: "res " + cls, role: "status" }, t);
+}
+
+function rankTable(v, me) {
+  return HB.el("table", {}, HB.el("tr", {}, HB.el("th", {}, "순위"), HB.el("th", {}, "이름"), HB.el("th", {}, "별"), HB.el("th", {}, "짝"), HB.el("th", {}, "남은 카드")),
+    ...v.rank.map((r, i) => HB.el("tr", { class: r.i === me ? "mine" : null }, HB.el("td", {}, i + 1), HB.el("td", {}, r.name, r.bot && MODE !== "local" ? HB.el("span", { class: "tag" }, " 컴퓨터") : null), HB.el("td", { class: "stars" }, `★${r.s}`), HB.el("td", {}, r.pairs), HB.el("td", {}, r.left))));
+}
 
 // ───────────────────────── 설정 화면
 function renderSetup() {
-  G = null;
-  document.getElementById("restart").hidden = true;
+  G = null; SEL = null; MODE = "local";
+  document.body.classList.remove("wide");
+  restartBtn.hidden = true;
+  const modeBox = HB.el("div", { class: "choice" });
+  HB.choice(modeBox, [{ value: "local", label: "컴퓨터와 하기", hint: "이 기기 하나로 컴퓨터와 겨뤄요" }, { value: "room", label: "교실에서 함께", hint: "선생님 화면 + 학생 휴대폰" }], opts.mode, (v) => { opts.mode = v; renderSetup(); });
+  const modePanel = HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "놀이 방법"), modeBox);
+  if (opts.mode === "room") {
+    const msg = HB.el("p", { class: "warn", role: "alert", id: "roomMsg" });
+    app.replaceChildren(HB.el("section", { class: "setup" }, modePanel,
+      HB.el("div", { class: "panel", style: "display:grid;gap:10px" },
+        HB.el("div", { class: "label" }, "교실에서 함께"),
+        HB.el("p", { class: "hint", style: "margin:0" }, "선생님 화면(TV·전자칠판)에 방을 열고, 학생은 휴대폰으로 방 코드를 넣어 들어와요. 선생님 화면에는 모두의 판이, 휴대폰에는 내 카드만 보여요."),
+        HB.el("div", { class: "row" },
+          HB.el("button", { class: "btn", type: "button", onclick: () => hostCreate(msg) }, "선생님: 방 만들기"),
+          HB.el("button", { class: "btn leaf", type: "button", onclick: () => renderJoin("") }, "학생: 들어가기")),
+        msg),
+      rulesBox()));
+    return;
+  }
   const deckBox = HB.el("div", { class: "choice" });
   const botBox = HB.el("div", { class: "choice" });
   const lvBox = HB.el("div", { class: "choice" });
   HB.choice(deckBox, Object.entries(DECKS).map(([k, d]) => ({ value: k, label: d.name, hint: d.hint })), opts.deck, (v) => (opts.deck = v));
   HB.choice(botBox, [1, 2, 3, 4].map((n) => ({ value: n, label: `${n + 1}인`, hint: `컴퓨터 ${n}명` })), opts.bots, (v) => (opts.bots = v));
-  HB.choice(lvBox, [{ value: "easy", label: "쉬움", hint: "컴퓨터가 잘 잊어요" }, { value: "normal", label: "보통", hint: "누가 무엇을 물었는지 기억해요" }], opts.level, (v) => (opts.level = v));
-  app.replaceChildren(HB.el("section", { class: "setup" },
+  HB.choice(lvBox, LEVELS, opts.level, (v) => (opts.level = v));
+  app.replaceChildren(HB.el("section", { class: "setup" }, modePanel,
     HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "카드 묶음"), deckBox),
     HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "인원"), botBox),
     HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "컴퓨터 실력"), lvBox),
@@ -256,6 +628,7 @@ function renderSetup() {
     HB.el("button", { class: "btn", type: "button", id: "start", onclick: start }, "게임 시작"),
   ));
 }
+const LEVELS = [{ value: "easy", label: "쉬움", hint: "컴퓨터가 잘 잊어요" }, { value: "normal", label: "보통", hint: "누가 무엇을 물었는지 기억해요" }];
 
 function rulesBox() {
   return HB.el("details", { class: "rules" }, HB.el("summary", {}, "게임 방법"),
@@ -265,211 +638,465 @@ function rulesBox() {
       HB.el("li", {}, "그 사람에게 같은 카드가 있으면 받아서 짝을 내려놓고, 한 번 더 합니다."),
       HB.el("li", {}, "없으면 \"고피쉬!\" — 더미에서 1장을 가져오고 차례가 넘어갑니다. 더미가 비었으면 가져오지 않습니다."),
       HB.el("li", {}, "누군가의 손에 카드가 한 장도 없으면 끝! 내려놓은 카드의 별이 가장 많은 사람이 이기고, 같으면 손에 남은 카드가 적은 사람이 이깁니다.")),
-    HB.el("p", { class: "note" }, "온라인판 보충 규칙: 처음 받은 카드나 더미에서 가져온 카드로 짝이 맞으면 바로 내려놓습니다."));
+    HB.el("p", { class: "note" }, "온라인판 보충 규칙: 처음 받은 카드나 더미에서 가져온 카드로 짝이 맞으면 바로 내려놓습니다."),
+    HB.el("b", {}, "교실에서 함께 하는 법"),
+    HB.el("ol", {},
+      HB.el("li", {}, "선생님이 큰 화면에서 \"교실에서 함께 → 선생님: 방 만들기\"를 누르면 방 코드가 나와요."),
+      HB.el("li", {}, "학생은 휴대폰으로 같은 페이지를 열고 \"학생: 들어가기\"에서 이름과 방 코드를 넣어요."),
+      HB.el("li", {}, "선생님이 카드 묶음을 고르고 시작하기를 눌러요. 내 차례가 되면 휴대폰이 떨려요. 내 카드를 누르고, 물어볼 친구를 눌러요."),
+      HB.el("li", {}, "한 방에 5명까지 앉아요. 더 들어온 학생은 구경해요. 다른 모둠은 선생님이 새 방을 하나 더 열어 주세요.")),
+    HB.el("p", { class: "note" }, "차례인 학생이 20초 넘게 나가 있으면 컴퓨터가 대신 한 번 해요. 다시 들어오면 이어서 직접 해요."));
 }
 
-// ───────────────────────── 게임 준비
+// ───────────────────────── 컴퓨터와 하기
 function start() {
-  const deck = DECKS[opts.deck];
-  const nPlayers = opts.bots + 1;
-  const pairCount = nPlayers <= 3 ? 15 : 25;
-  const keys = HB.shuffle([...deck.cards.keys()]).slice(0, pairCount);
-  const pile = HB.shuffle(keys.flatMap((k) => [k, k]));
   const names = HB.shuffle([...HB.BOT_NAMES]);
-  G = {
-    deck, pile, turn: 0, busy: false, selected: null, over: false, quiet: 0,
-    players: Array.from({ length: nPlayers }, (_, i) => ({
-      name: i === 0 ? "나" : names[i - 1], bot: i > 0, hand: [], pairs: [], say: "", known: new Set(),
-    })),
-  };
-  for (let r = 0; r < 5; r++) for (const p of G.players) p.hand.push(G.pile.pop());
-  for (const p of G.players) layAllPairs(p);
-  document.getElementById("restart").hidden = false;
+  const seats = [{ name: "나" }, ...Array.from({ length: opts.bots }, (_, i) => ({ name: names[i], bot: true }))];
+  G = Rules.deal(opts.deck, seats);
+  SEL = null;
+  restartBtn.hidden = false; restartBtn.textContent = "처음으로";
   buildTable();
-  HB.log(G.logBox, `${deck.name} 묶음으로 시작! 내 차례예요.`);
+  Rules.log(G, `${DECKS[G.deckKey].name} 묶음으로 시작! 내 차례예요.`);
   render();
   loop();
 }
 
-const card = (k) => G.deck.cards[k];
-const starsOf = (p) => p.pairs.reduce((s, k) => s + card(k)[2], 0);
-
-function layAllPairs(p) {
-  const seen = new Map();
-  for (const k of p.hand) seen.set(k, (seen.get(k) || 0) + 1);
-  for (const [k, n] of seen) if (n >= 2) layPair(p, k, true);
-}
-function layPair(p, k, silent) {
-  let removed = 0;
-  p.hand = p.hand.filter((x) => (x === k && removed < 2 ? (removed++, false) : true));
-  p.pairs.push(k);
-  p.known.delete(k);
-  G.quiet = 0;
-  if (!silent) showLearn(k, p);
-}
-
-// ───────────────────────── 한 번의 질문 (사람·컴퓨터 공통)
-async function ask(asker, target, k) {
-  const A = G.players[asker], T = G.players[target], word = card(k)[0];
-  A.say = `${T.name}, "${word}" 있어?`;
-  // 질문한 사람은 그 카드를 갖고 있다는 사실이 모두에게 공개됩니다.
-  A.known.add(k);
-  render();
-  await HB.sleep(700);
-  const idx = T.hand.indexOf(k);
-  if (idx >= 0) {
-    T.hand.splice(idx, 1);
-    T.say = "여기 있어!";
-    A.hand.push(k);
-    layPair(A, k);
-    HB.log(G.logBox, `${A.name} → ${T.name}: "${word}" 성공! 짝 완성 (${HB.stars(card(k)[2])})`);
-    render();
-    await HB.sleep(800);
-    return true;
-  }
-  T.say = "고피쉬!";
-  HB.log(G.logBox, `${A.name} → ${T.name}: "${word}" 없음, 고피쉬!`);
-  G.quiet++;
-  if (G.pile.length) {
-    const drawn = G.pile.pop();
-    A.hand.push(drawn);
-    if (A.hand.filter((x) => x === drawn).length >= 2) {
-      layPair(A, drawn);
-      HB.log(G.logBox, `${A.name}: 더미에서 짝을 찾았어요! (${card(drawn)[0]})`);
-    }
-  }
-  render();
-  await HB.sleep(800);
-  return false;
-}
-
-// ───────────────────────── 컴퓨터의 선택
-function botChoose(i) {
-  const me = G.players[i];
-  const others = G.players.map((p, j) => j).filter((j) => j !== i && G.players[j].hand.length);
-  const mine = [...new Set(me.hand)];
-  if (opts.level === "normal") {
-    for (const k of HB.shuffle([...mine])) {
-      const t = others.find((j) => G.players[j].known.has(k));
-      if (t !== undefined) return [t, k];
-    }
-  } else if (Math.random() < 0.3) {
-    for (const k of mine) {
-      const t = others.find((j) => G.players[j].known.has(k));
-      if (t !== undefined) return [t, k];
-    }
-  }
-  const t = others.sort((a, b) => G.players[b].hand.length - G.players[a].hand.length)[Math.random() < 0.6 ? 0 : Math.floor(Math.random() * others.length)];
-  return [t, HB.pick(mine)];
-}
-
-function someoneEmpty() { return G.players.some((p) => p.hand.length === 0); }
-
 async function loop() {
-  while (G && !G.over) {
-    if (someoneEmpty() || G.quiet > 60) return finish();
-    const p = G.players[G.turn];
-    if (!p.bot) { G.busy = false; render(); return; } // 사람 차례: 클릭을 기다립니다.
-    G.busy = true; render();
+  const s = G;
+  while (G === s && !s.over) {
+    if (Rules.ended(s)) return finish();
+    const p = s.players[s.turn];
+    if (!p.bot) { s.busy = false; render(); return; } // 사람 차례: 클릭을 기다립니다.
+    s.busy = true; render();
     await HB.sleep(600);
-    const [t, k] = botChoose(G.turn);
-    const again = await ask(G.turn, t, k);
-    if (!G || G.over) return;
-    for (const q of G.players) if (q !== p) q.say = "";
-    if (!again) G.turn = (G.turn + 1) % G.players.length;
-    p.say = "";
+    if (G !== s) return;
+    const [t, k] = Rules.botChoose(s, s.turn, opts.level);
+    const res = await playAsk(s, s.turn, t, k, () => G === s && render());
+    if (G !== s || s.over) return;
+    Rules.endTurn(s, res.hit);
   }
 }
 
 async function humanAsk(target) {
-  if (G.busy || G.turn !== 0 || G.selected == null) return;
-  G.busy = true;
-  const k = G.selected; G.selected = null;
-  const again = await ask(0, target, k);
-  if (!G) return;
-  G.players.forEach((q) => (q.say = ""));
-  if (!again) G.turn = 1;
+  const s = G;
+  if (!s || s.busy || s.turn !== 0 || SEL == null) return;
+  const k = SEL; SEL = null;
+  const res = await playAsk(s, 0, target, k, () => G === s && render());
+  if (G !== s) return;
+  Rules.endTurn(s, res.hit);
   loop();
 }
 
-// ───────────────────────── 화면
 function buildTable() {
-  G.seatsBox = HB.el("div", { class: "seats" });
-  G.pileBox = HB.el("div", { class: "panel pile" });
-  G.learnBox = HB.el("div", { class: "panel learn" }, HB.el("div", { class: "label" }, "학습 카드"), HB.el("p", { class: "hint" }, "짝을 맞추면 여기서 낱말을 함께 읽어요."));
-  G.logBox = HB.el("div", { class: "log", "aria-live": "polite" });
-  G.meBox = HB.el("section", { class: "panel" });
+  UI = {
+    seats: HB.el("div", { class: "seats" }),
+    pile: HB.el("div", { class: "panel pile" }),
+    learn: HB.el("div", { class: "panel learn" }),
+    log: HB.el("div", { class: "log", "aria-live": "polite" }),
+    me: HB.el("section", { class: "panel" }),
+    toasted: null,
+  };
   app.replaceChildren(HB.el("div", { class: "table" },
-    G.seatsBox,
-    HB.el("div", { class: "mid" }, G.pileBox, G.learnBox, HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "진행 기록"), G.logBox)),
-    G.meBox), rulesBox());
-}
-
-function showLearn(k, p) {
-  const [w, g, s, d] = card(k);
-  G.learnBox.replaceChildren(...[
-    HB.el("div", { class: "label" }, `학습 카드 · ${p.name}의 짝`),
-    HB.el("div", { class: "big" }, g || w.slice(0, 1)),
-    HB.el("h3", {}, w, " ", HB.el("span", { class: "stars" }, HB.stars(s))),
-    d ? HB.el("p", { class: "hint" }, d) : null].filter(Boolean));
-  if (!p.bot) HB.toast(`짝 완성! ${w} ${HB.stars(s)}`);
-}
-
-function cardEl(k, extra = {}) {
-  const [w, g, s, d] = card(k);
-  return HB.el("button", { class: "card", type: "button", ...extra },
-    HB.el("span", { class: "w" }, w),
-    HB.el("span", { class: "g" + (g ? "" : " text") }, g || w.slice(0, 2)),
-    HB.el("span", {}, HB.el("span", { class: "stars" }, HB.stars(s)), d ? HB.el("span", { class: "d", style: "display:block" }, d) : null));
+    UI.seats,
+    HB.el("div", { class: "mid" }, UI.pile, UI.learn, HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "진행 기록"), UI.log)),
+    UI.me), rulesBox());
 }
 
 function render() {
-  if (!G || !G.seatsBox) return;
-  const myTurn = G.turn === 0 && !G.busy && !G.over;
-  G.seatsBox.replaceChildren(...G.players.slice(1).map((p, j) => {
+  const s = G;
+  if (!s || !UI) return;
+  const v = Rules.publicView(s);
+  const myTurn = s.turn === 0 && !s.busy && !s.over;
+  UI.seats.replaceChildren(...v.players.slice(1).map((p, j) => {
     const i = j + 1;
-    const canAsk = myTurn && G.selected != null && p.hand.length > 0;
-    return HB.el(canAsk ? "button" : "div", {
-      class: "panel seat" + (canAsk ? " can-ask" : "") + (G.turn === i ? " active" : ""),
-      type: canAsk ? "button" : null, onclick: canAsk ? () => humanAsk(i) : null,
-      "aria-label": canAsk ? `${p.name}에게 물어보기` : null,
-    },
-      HB.el("div", { class: "who" }, HB.el("b", {}, p.name), G.turn === i ? HB.el("span", { class: "chip turn" }, "차례") : null),
-      HB.el("div", { class: "backs", "aria-label": `카드 ${p.hand.length}장` }, ...p.hand.map(() => HB.el("i"))),
-      HB.el("div", { class: "num" }, `손 ${p.hand.length}장 · 짝 ${p.pairs.length} · `, HB.el("span", { class: "stars" }, `★${starsOf(p)}`)),
-      HB.el("div", { class: "bubble" }, p.say || (canAsk ? "눌러서 물어보기" : "")));
+    return seatEl(v, i, myTurn && SEL != null && p.n > 0 ? () => humanAsk(i) : null);
   }));
-  G.pileBox.replaceChildren(HB.el("div", { class: "deck num" }, G.pile.length), HB.el("div", { class: "label" }, "더미"));
-  const me = G.players[0];
-  const sel = G.selected;
-  G.meBox.replaceChildren(...[
+  UI.pile.replaceChildren(...pileEls(v));
+  UI.learn.replaceChildren(...learnEls(v));
+  UI.log.replaceChildren(...logEls(v));
+  if (s.last && s.last !== UI.toasted) {
+    UI.toasted = s.last;
+    if (s.last.pair != null && !s.players[s.last.a].bot) { const [w, , st] = Rules.card(s, s.last.pair); HB.toast(`짝 완성! ${w} ${HB.stars(st)}`); }
+  }
+  const me = s.players[0];
+  const sel = SEL;
+  UI.me.replaceChildren(...[
     HB.el("div", { class: "me-head" },
-      HB.el("div", {}, HB.el("b", { class: "display", style: "font-size:20px" }, "내 카드 "), G.turn === 0 ? HB.el("span", { class: "chip turn" }, "내 차례") : null),
-      HB.el("div", { class: "num" }, `짝 ${me.pairs.length} · `, HB.el("span", { class: "stars" }, `★${starsOf(me)}`))),
-    HB.el("p", { class: "hint" }, !myTurn ? (me.say ? `나: ${me.say}` : "다른 사람 차례예요…") : sel == null ? "물어볼 카드를 한 장 고르세요." : `"${card(sel)[0]}"를 누구에게 물어볼까요? 위에서 사람을 누르세요.`),
-    HB.el("div", { class: "hand" }, ...[...me.hand].sort((a, b) => a - b).map((k) => cardEl(k, {
+      HB.el("div", {}, HB.el("b", { class: "display", style: "font-size:20px" }, "내 카드 "), s.turn === 0 ? HB.el("span", { class: "chip turn" }, "내 차례") : null),
+      HB.el("div", { class: "num" }, `짝 ${me.pairs.length} · `, HB.el("span", { class: "stars" }, `★${Rules.stars(s, me)}`))),
+    HB.el("p", { class: "hint" }, !myTurn ? (me.say ? `나: ${me.say}` : "다른 사람 차례예요…") : sel == null ? "물어볼 카드를 한 장 고르세요." : `"${Rules.card(s, sel)[0]}"를 누구에게 물어볼까요? 위에서 사람을 누르세요.`),
+    HB.el("div", { class: "hand" }, ...[...me.hand].sort((a, b) => a - b).map((k) => cardEl(s, k, {
       "aria-pressed": String(sel === k), disabled: !myTurn,
-      onclick: () => { G.selected = G.selected === k ? null : k; render(); },
+      onclick: () => { SEL = SEL === k ? null : k; render(); },
     }))),
-    me.pairs.length ? HB.el("div", { class: "pairs", style: "margin-top:10px" }, ...me.pairs.map((k) => HB.el("span", { class: "chip" }, card(k)[0], " ", HB.el("span", { class: "stars" }, HB.stars(card(k)[2]))))) : null].filter(Boolean));
+    pairChips(s, me.pairs)].filter(Boolean));
 }
 
 function finish() {
   G.over = true;
-  const ranked = G.players.map((p) => ({ p, s: starsOf(p) })).sort((a, b) => b.s - a.s || a.p.hand.length - b.p.hand.length);
-  const win = ranked[0].p;
+  const v = Rules.publicView(G);
+  const win = v.rank[0];
   app.replaceChildren(HB.el("section", { class: "panel result" },
     HB.el("h2", {}, win.bot ? `${win.name} 승리!` : "내가 이겼어요!"),
     HB.el("p", { class: "hint" }, "별이 같으면 손에 남은 카드가 적은 사람이 이겨요."),
-    HB.el("table", {}, HB.el("tr", {}, HB.el("th", {}, "순위"), HB.el("th", {}, "이름"), HB.el("th", {}, "별"), HB.el("th", {}, "짝"), HB.el("th", {}, "남은 카드")),
-      ...ranked.map((r, i) => HB.el("tr", {}, HB.el("td", {}, i + 1), HB.el("td", {}, r.p.name), HB.el("td", { class: "stars" }, `★${r.s}`), HB.el("td", {}, r.p.pairs.length), HB.el("td", {}, r.p.hand.length)))),
+    rankTable(v, -1),
     HB.el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;justify-content:center" },
       HB.el("button", { class: "btn", type: "button", onclick: start }, "한 판 더"),
       HB.el("button", { class: "btn ghost", type: "button", onclick: renderSetup }, "묶음 바꾸기"))));
 }
 
-document.getElementById("restart").addEventListener("click", () => { if (G) G.over = true; renderSetup(); });
-renderSetup();
+// ───────────────────────── 교실 방: 공통 (room-net.js를 그대로 옮겼습니다)
+/* ROOM-NET-START */
+/* ===== 교실 방: 선생님 화면이 방을 열고 게임을 돌린다. 학생 휴대폰은 내 화면만 보여 주고 행동을 보낸다 =====
+   Firebase는 국기 기억 대결(flags-duel) 프로젝트의 ROOT/ 아래를 쓴다. 주소 끝에 ?test를 붙이면 이 컴퓨터의 탭끼리만 이어진다.
+   저장 위치 ROOT/<방코드>/
+     meta            {host, at, ...설정}   선생님만 쓴다
+     players/<uid>   {name, on, at}        학생 자신만 쓴다
+     g               게임 상태 JSON 문자열  선생님만 쓴다 (학생 화면은 이것만 보고 그린다)
+     act/<uid>       {n, a, at}            학생 자신만 쓴다. n은 1씩 늘어나는 번호, a는 행동 */
+const FB={apiKey:"AIzaSyAMADSrFyratA85G44h_nICOF2dNsad17A",authDomain:"flags-duel.firebaseapp.com",databaseURL:"https://flags-duel-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"flags-duel",appId:"1:885404984965:web:2a332295f38854068d6bec"};
+const TEST=new URLSearchParams(location.search).has('test');
+let NOW=()=>Date.now();
+async function firebaseNet(ROOT){
+  const V='https://www.gstatic.com/firebasejs/10.12.2/';
+  const [{initializeApp},{getAuth,signInAnonymously,setPersistence,browserSessionPersistence},D]=await Promise.all([import(V+'firebase-app.js'),import(V+'firebase-auth.js'),import(V+'firebase-database.js')]);
+  const app=initializeApp(FB,ROOT),auth=getAuth(app),db=D.getDatabase(app);
+  await setPersistence(auth,browserSessionPersistence);
+  const uid=(auth.currentUser||(await signInAnonymously(auth)).user).uid;
+  const r=p=>D.ref(db,`${ROOT}/${p}`);
+  D.onValue(D.ref(db,'.info/serverTimeOffset'),s=>{const o=s.val()||0;NOW=()=>Date.now()+o});
+  return{uid,
+    get:async p=>(await D.get(r(p))).val(),
+    set:(p,v)=>D.set(r(p),v),
+    on:(p,cb)=>D.onValue(r(p),s=>cb(s.val())),
+    tx:async(p,fn)=>(await D.runTransaction(r(p),fn,{applyLocally:false})).committed,
+    away:(p,v)=>D.onDisconnect(r(p)).set(v),
+    onConnect:cb=>D.onValue(D.ref(db,'.info/connected'),s=>{if(s.val())cb()}),
+    stamp:D.serverTimestamp()};
+}
+function testNet(ROOT){
+  const KEY=ROOT+'-test',bc=new BroadcastChannel(KEY),subs=[];
+  let uid=sessionStorage.getItem(KEY+'-uid');if(!uid){uid='t'+Math.random().toString(36).slice(2,8);sessionStorage.setItem(KEY+'-uid',uid)}
+  const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return{}}};
+  const at=(o,p)=>p.split('/').reduce((x,k)=>x==null?null:x[k]??null,o);
+  const put=(p,v)=>{const o=load(),ks=p.split('/');let x=o;ks.slice(0,-1).forEach(k=>{x=x[k]=x[k]&&typeof x[k]==='object'?x[k]:{}});if(v==null)delete x[ks.at(-1)];else x[ks.at(-1)]=v;localStorage.setItem(KEY,JSON.stringify(o));fire();bc.postMessage(1)};
+  const fire=()=>{const o=load();subs.forEach(([p,cb])=>cb(structuredClone(at(o,p))))};
+  bc.onmessage=fire;
+  return{uid,get:async p=>at(load(),p),set:async(p,v)=>put(p,v),
+    on:(p,cb)=>{subs.push([p,cb]);cb(at(load(),p))},
+    tx:async(p,fn)=>{const v=fn(structuredClone(at(load(),p)));if(v===undefined)return false;put(p,v);return true},
+    away:()=>{},onConnect:cb=>cb(),stamp:Date.now()};
+}
+/* 방 하나를 다루는 도구. role은 'host'(선생님) 또는 'player'(학생) */
+const Room={net:null,code:'',role:'',room:null,ROOT:'',
+  async connect(ROOT){if(this.net)return this.net;this.ROOT=ROOT;this.net=TEST?testNet(ROOT):await firebaseNet(ROOT);return this.net},
+  /* 선생님: 비어 있는 5자리 코드를 찾아 방을 연다 */
+  async create(ROOT,meta={}){
+    const net=await this.connect(ROOT);
+    for(let i=0;i<8;i++){
+      const c=String(10000+Math.floor(Math.random()*90000));
+      if(await net.tx(`${c}/meta`,cur=>cur?undefined:{host:net.uid,at:net.stamp,...meta})){this.code=c;this.role='host';this.remember();return c}
+    }
+    throw new Error('방 코드를 만들지 못했어요');
+  },
+  /* 학생: 코드와 이름으로 들어간다. 같은 탭에서 다시 들어오면 같은 사람으로 이어진다 */
+  async join(ROOT,c,name){
+    const net=await this.connect(ROOT);
+    const meta=await net.get(`${c}/meta`);if(!meta)return false;
+    this.code=c;this.role=meta.host===net.uid?'host':'player';
+    if(this.role==='player'){
+      const me=`${c}/players/${net.uid}`;
+      if(await net.get(me)){await net.set(`${me}/on`,true);await net.set(`${me}/name`,name)}
+      else await net.set(me,{name,on:true,at:net.stamp});
+      net.onConnect(()=>{net.away(`${me}/on`,false);net.set(`${me}/on`,true)});
+    }
+    this.remember();return true;
+  },
+  remember(){try{sessionStorage.setItem(this.ROOT+'-room',JSON.stringify({c:this.code,role:this.role}))}catch(e){}
+    history.replaceState(null,'',`?room=${this.code}${TEST?'&test':''}`)},
+  saved(ROOT){try{return JSON.parse(sessionStorage.getItem(ROOT+'-room')||'null')}catch(e){return null}},
+  forget(){try{sessionStorage.removeItem(this.ROOT+'-room')}catch(e){}},
+  watch(cb){this.net.on(this.code,v=>{this.room=v||{};let g=null;try{g=this.room.g?JSON.parse(this.room.g):null}catch(e){}cb(this.room,g)})},
+  players(){return Object.entries(this.room?.players||{}).map(([uid,p])=>({uid,...p})).sort((a,b)=>(a.at||0)-(b.at||0))},
+  /* 선생님: 게임 상태를 올린다 */
+  publish(g){return this.net.set(`${this.code}/g`,JSON.stringify(g))},
+  /* 학생: 행동을 보낸다. n은 내 행동 번호 */
+  _n:0,
+  send(a){this._n=Math.max(this._n,(this.room?.act?.[this.net.uid]?.n)||0)+1;return this.net.set(`${this.code}/act/${this.net.uid}`,{n:this._n,a,at:this.net.stamp})},
+  /* 선생님: 학생 행동을 하나씩 받는다. 같은 번호는 한 번만 처리한다 */
+  listen(onAct){const seen={};this.net.on(`${this.code}/act`,acts=>{for(const [uid,x] of Object.entries(acts||{})){if(!x||x.n<=(seen[uid]||0))continue;seen[uid]=x.n;onAct(uid,x.a,x.at)}})},
+  async close(){if(this.role==='host'&&this.code){await this.net.set(`${this.code}/g`,null)}this.forget()},
+};
+/* ROOM-NET-END */
+const ROOT = "gofish";
+const PAGE = () => location.origin + location.pathname;
+const goHome = () => location.replace(location.pathname + (TEST ? "?test" : ""));
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+// ───────────────────────── 교실 방: 선생님 화면
+async function hostCreate(msg) {
+  msg.textContent = "방을 여는 중이에요…";
+  try {
+    const set = { deck: opts.deck, level: opts.level, seats: 5, fill: true };
+    await Room.create(ROOT, { game: "gofish" });
+    hostAttach({ phase: "lobby", step: 0, set });
+  } catch (e) { console.error(e); msg.textContent = "방을 열지 못했어요. 인터넷을 확인하고 다시 눌러 주세요."; }
+}
+// g가 있으면 새로 연 방, 없으면 새로 고친 뒤 방에 올려 둔 상태를 읽어 와 이어 합니다.
+function hostAttach(g) {
+  MODE = "host";
+  document.body.classList.add("wide");
+  restartBtn.hidden = false; restartBtn.textContent = "처음으로 (방 닫기)";
+  if (g) { H.g = g; hostPub(); }
+  Room.watch((room, rg) => {
+    if (!H.g) {
+      if (!rg) { Room.forget(); return goHome(); }
+      H.g = rg;
+      if (H.g.phase === "play") hostRun();
+    }
+    hostCheck();
+    hostRender();
+  });
+  Room.listen(hostOnAct);
+}
+async function hostResume(c) {
+  app.replaceChildren(HB.el("p", { class: "hint" }, "방에 다시 연결하는 중이에요…"));
+  try {
+    const net = await Room.connect(ROOT);
+    const meta = await net.get(`${c}/meta`);
+    if (!meta || meta.host !== net.uid) { Room.forget(); return goHome(); }
+    Room.code = c; Room.role = "host"; Room.remember();
+    hostAttach(null);
+  } catch (e) { console.error(e); app.replaceChildren(HB.el("p", { class: "warn" }, "연결하지 못했어요. 새로 고침해 주세요.")); }
+}
+
+let hostMsg = "";
+function hostRender() {
+  if (MODE !== "host" || !H.g) return;
+  if (H.g.phase === "lobby") return hostLobby();
+  hostBoard();
+}
+
+function hostLobby() {
+  const set = H.g.set, list = Room.players();
+  const url = `${PAGE()}?room=${Room.code}${TEST ? "&test" : ""}`;
+  const { kids, nb, total } = hostSeatsFor(set, list);
+  const choose = (items, value, key) => { const box = HB.el("div", { class: "choice" }); HB.choice(box, items, value, (v) => { set[key] = v; hostMsg = ""; hostPub(); }); return box; };
+  const copy = HB.el("button", { class: "btn ghost small", type: "button", onclick: async () => { try { await navigator.clipboard.writeText(url); copy.textContent = "복사했어요"; } catch (e) { copy.textContent = "복사하지 못했어요"; } } }, "링크 복사");
+  const seated = new Set(kids.map((k) => k.uid));
+  app.replaceChildren(HB.el("section", { class: "setup", style: "max-width:900px" },
+    HB.el("div", { class: "panel", style: "text-align:center;display:grid;gap:6px;justify-items:center" },
+      HB.el("div", { class: "label" }, "학생 휴대폰에서 이 페이지를 열고 \"학생: 들어가기\"에 코드를 넣어요"),
+      HB.el("div", { class: "bigcode num" }, `방 코드 ${Room.code}`),
+      HB.el("div", { class: "row", style: "justify-content:center" }, HB.el("a", { class: "link", href: url, target: "_blank", rel: "noopener" }, url), copy)),
+    HB.el("div", { class: "panel" },
+      HB.el("div", { class: "label" }, `들어온 학생 ${list.length}명`),
+      list.length ? HB.el("ul", { class: "who-list" }, ...list.map((p) => HB.el("li", { class: seated.has(p.uid) ? "" : "watch" },
+        HB.el("i", { class: "dot" + (p.on === false ? " off" : "") }), p.name, seated.has(p.uid) ? null : HB.el("span", { class: "tag" }, p.on === false ? "(나감)" : "(구경)"))))
+        : HB.el("p", { class: "hint", style: "margin:4px 0 0" }, "아직 아무도 없어요. 방 코드를 알려 주세요.")),
+    HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "카드 묶음"), choose(Object.entries(DECKS).map(([k, d]) => ({ value: k, label: d.name, hint: d.hint })), set.deck, "deck")),
+    HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "자리 수 (한 방에 2~5명)"), choose([2, 3, 4, 5].map((n) => ({ value: n, label: `${n}자리` })), set.seats, "seats")),
+    HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "빈자리는 컴퓨터로 채우기"), choose([{ value: true, label: "채우기", hint: "학생이 모자라면 컴퓨터가 앉아요" }, { value: false, label: "학생끼리만", hint: "들어온 학생만 해요" }], set.fill, "fill")),
+    HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "컴퓨터 실력"), choose(LEVELS, set.level, "level")),
+    HB.el("p", { class: "hint", style: "margin:0" }, kids.length ? `학생 ${kids.length}명${nb ? ` + 컴퓨터 ${nb}명` : ""}, 모두 ${total}명으로 시작해요.${list.filter((p) => p.on !== false).length > set.seats ? ` 자리가 ${set.seats}개라 나머지 학생은 구경해요. 다른 모둠은 새 방을 하나 더 열어 주세요.` : ""}` : "학생이 들어오면 시작할 수 있어요."),
+    HB.el("p", { class: "warn", role: "alert" }, hostMsg),
+    HB.el("div", { class: "row" },
+      HB.el("button", { class: "btn", type: "button", disabled: !kids.length || total < 2, onclick: () => { hostMsg = hostStart(); if (hostMsg) hostRender(); } }, "시작하기"),
+      HB.el("button", { class: "btn ghost", type: "button", onclick: hostClose }, "방 닫기")),
+    rulesBox()));
+}
+
+function hostBoard() {
+  const v = Rules.publicView(H.g), on = (p) => !p.bot && !hostOffline(p.uid);
+  if (v.over) {
+    const win = v.rank[0];
+    app.replaceChildren(HB.el("section", { class: "panel result hostb" },
+      HB.el("div", { class: "label" }, `방 코드 ${Room.code}`),
+      HB.el("h2", {}, `${win.name} 승리!`),
+      HB.el("p", { class: "hint" }, "별이 같으면 손에 남은 카드가 적은 사람이 이겨요."),
+      rankTable(v, -1),
+      HB.el("div", { class: "row", style: "justify-content:center" },
+        HB.el("button", { class: "btn", type: "button", onclick: hostNewRound }, "같은 방에서 한 판 더"),
+        HB.el("button", { class: "btn ghost", type: "button", onclick: hostClose }, "방 닫기"))));
+    return;
+  }
+  const cur = v.players[v.turn];
+  const off = !cur.bot && !on(cur) && !v.busy;
+  const note = off ? (H.timer ? `${cur.name}이(가) 나가 있어요. ${Math.max(1, Math.round((H.timerAt - Date.now()) / 1000))}초 안에 안 돌아오면 자동으로 진행해요.` : `${cur.name}이(가) 나가 있어요.`)
+    : !cur.bot && !v.busy ? `${cur.name}의 휴대폰에서 카드와 친구를 골라요.` : "";
+  app.replaceChildren(HB.el("div", { class: "table hostb" },
+    HB.el("div", { class: "panel" },
+      HB.el("div", { class: "turnline" }, HB.el("h2", {}, `${cur.name} 차례`), HB.el("span", { class: "chip" }, `방 코드 ${Room.code}`)),
+      note ? HB.el("p", { class: "hint", style: "margin:4px 0 0" }, note) : null,
+      lastText(v, -1)),
+    HB.el("div", { class: "seats" }, ...v.players.map((p, i) => seatEl(v, i, null, { dot: p.bot ? null : on(p), tag: p.bot ? "컴퓨터" : "" }))),
+    HB.el("div", { class: "mid" }, HB.el("div", { class: "panel pile" }, ...pileEls(v)), HB.el("div", { class: "panel learn" }, ...learnEls(v)),
+      HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "진행 기록"), HB.el("div", { class: "log", "aria-live": "polite" }, ...logEls(v))))));
+}
+
+// 다른 게임처럼 한 번 더 눌러야 닫힌다 (실수로 수업 중 방이 닫히지 않게)
+let closeArm = 0;
+async function hostClose(e) {
+  const b = e && e.currentTarget;
+  if (!closeArm) {
+    const was = b ? b.textContent : "";
+    if (b) b.textContent = "한 번 더 누르면 방이 닫혀요";
+    closeArm = setTimeout(() => { closeArm = 0; if (b && b.isConnected) b.textContent = was; }, 3000);
+    return;
+  }
+  clearTimeout(closeArm); closeArm = 0;
+  hostDisarm();
+  H.g = null;
+  try { await Room.close(); } catch (e) { console.error(e); }
+  goHome();
+}
+
+// ───────────────────────── 교실 방: 학생 휴대폰
+const P = { g: null, seen: false, sel: null, sent: -1, buzzed: -1, toasted: -1 };
+
+function renderJoin(code, autoName) {
+  MODE = "local";
+  restartBtn.hidden = true;
+  const name = HB.el("input", { class: "field", id: "pname", maxlength: "8", autocomplete: "off", placeholder: "예: 바오밥", "aria-label": "내 이름" });
+  name.value = autoName || store.get("gofish-name") || "";
+  const codeIn = HB.el("input", { class: "field num", id: "pcode", inputmode: "numeric", maxlength: "5", autocomplete: "off", placeholder: "숫자 5자리", "aria-label": "방 코드" });
+  codeIn.value = code || "";
+  const msg = HB.el("p", { class: "warn", role: "alert" });
+  const go = HB.el("button", { class: "btn", type: "button", onclick: () => {
+    const n = name.value.trim().slice(0, 8), c = codeIn.value.replace(/\D/g, "");
+    if (!n) { msg.textContent = "이름을 먼저 적어 주세요."; name.focus(); return; }
+    if (c.length !== 5) { msg.textContent = "방 코드 숫자 5자리를 넣어 주세요."; codeIn.focus(); return; }
+    phoneJoin(c, n, msg, go);
+  } }, "들어가기");
+  codeIn.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) go.click(); });
+  app.replaceChildren(HB.el("section", { class: "setup" },
+    HB.el("div", { class: "panel" },
+      HB.el("div", { class: "label" }, "내 이름 (8글자까지)"), name,
+      HB.el("div", { class: "label" }, "방 코드 (선생님 화면에 있어요)"), codeIn,
+      HB.el("div", { class: "row" }, go, HB.el("button", { class: "btn ghost", type: "button", onclick: () => { opts.mode = "room"; history.replaceState(null, "", location.pathname + (TEST ? "?test" : "")); renderSetup(); } }, "뒤로")),
+      msg),
+    rulesBox()));
+  return { msg, go };
+}
+
+async function phoneJoin(c, name, msg, go) {
+  msg.textContent = "들어가는 중이에요…";
+  go.disabled = true;
+  try {
+    const ok = await Room.join(ROOT, c, name);
+    if (!ok) { msg.textContent = "그런 방이 없어요. 코드를 다시 확인해 주세요."; go.disabled = false; return; }
+    if (Room.role === "host") return hostResume(c); // 선생님 화면이었던 탭
+    store.set("gofish-name", name);
+    MODE = "phone";
+    restartBtn.hidden = false; restartBtn.textContent = "나가기";
+    Room.watch((room, g) => { P.g = g; phoneRender(); });
+  } catch (e) { console.error(e); msg.textContent = "들어가지 못했어요. 인터넷을 확인하고 다시 눌러 주세요."; go.disabled = false; }
+}
+
+function buzz() { try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch (e) {} }
+
+function phoneRender() {
+  if (MODE !== "phone") return;
+  const g = P.g, uid = Room.net.uid;
+  const head = (extra) => HB.el("div", { class: "turnline" }, HB.el("span", { class: "chip" }, `방 코드 ${Room.code}`), extra);
+  if (!g) {
+    app.replaceChildren(HB.el("section", { class: "panel result" }, P.seen
+      ? [HB.el("h2", {}, "선생님이 방을 닫았어요"), HB.el("p", { class: "hint" }, "함께해 줘서 고마워요!"), HB.el("button", { class: "btn", type: "button", onclick: () => { Room.forget(); goHome(); } }, "처음으로")]
+      : [HB.el("h2", {}, "선생님 화면을 기다리고 있어요"), HB.el("p", { class: "hint" }, "선생님 화면에 방 코드가 보이는지 확인해 주세요.")]));
+    return;
+  }
+  P.seen = true;
+  if (g.phase === "lobby") {
+    const list = Room.players(), myIdx = list.filter((p) => p.on !== false).findIndex((p) => p.uid === uid);
+    const full = myIdx >= g.set.seats;
+    app.replaceChildren(HB.el("section", { class: "setup" }, HB.el("div", { class: "panel", style: "display:grid;gap:8px" },
+      head(null),
+      HB.el("h2", { style: "font-size:24px" }, "선생님이 시작하면 열려요"),
+      HB.el("p", { class: "hint", style: "margin:0" }, `카드 묶음: ${DECKS[g.set.deck].name} · ${g.set.seats}자리`),
+      full ? HB.el("p", { class: "warn" }, `자리가 ${g.set.seats}개라 지금은 구경하게 돼요. 선생님이 다른 방을 열어 주면 그 방에서 함께해요.`) : null,
+      HB.el("ul", { class: "who-list" }, ...list.map((p) => HB.el("li", { class: p.uid === uid ? "" : "watch" }, HB.el("i", { class: "dot" + (p.on === false ? " off" : "") }), p.name, p.uid === uid ? " (나)" : ""))))));
+    return;
+  }
+  const v = Rules.phoneView(g, uid), me = v.me;
+  if (v.over) {
+    const mine = v.rank.findIndex((r) => r.i === me);
+    app.replaceChildren(HB.el("section", { class: "panel result" },
+      head(null),
+      HB.el("h2", {}, me < 0 ? `${v.rank[0].name} 승리!` : mine === 0 ? "내가 이겼어요!" : `${mine + 1}등이에요!`),
+      me >= 0 && mine > 0 ? HB.el("p", { class: "hint" }, `${v.rank[0].name} 승리! 별이 같으면 손에 남은 카드가 적은 사람이 이겨요.`) : null,
+      rankTable(v, me),
+      HB.el("p", { class: "hint" }, "선생님이 \"한 판 더\"를 누르면 새 판이 열려요.")));
+    return;
+  }
+  const cur = v.players[v.turn];
+  const myTurn = me >= 0 && v.turn === me && !v.busy;
+  const waiting = myTurn && P.sent === v.step;
+  if (!myTurn || (P.sel != null && !v.hand.includes(P.sel))) P.sel = null;
+  if (myTurn && P.buzzed !== v.tn) { P.buzzed = v.tn; buzz(); }
+  if (me >= 0 && v.last && v.last.a === me && v.last.n !== P.toasted) {
+    P.toasted = v.last.n;
+    if (v.last.pair != null) { const [w, , st] = Rules.card(v, v.last.pair); HB.toast(`짝 완성! ${w} ${HB.stars(st)}`); }
+    else if (!v.last.hit) HB.toast("고피쉬!");
+  }
+  const ask = (t) => {
+    const k = P.sel;
+    if (k == null || !myTurn || waiting) return;
+    P.sel = null; P.sent = v.step;
+    const step = v.step;
+    try { Promise.resolve(Room.send({ type: "ask", target: t, key: k, step })).catch((e) => console.error(e)); } catch (e) { console.error(e); }
+    setTimeout(() => { if (P.sent === step) { P.sent = -1; phoneRender(); } }, 5000);
+    phoneRender();
+  };
+  const status = HB.el("div", { class: "panel" + (myTurn ? " myturn" : ""), style: "display:grid;gap:6px" },
+    head(HB.el("h2", {}, myTurn ? "내 차례!" : me >= 0 && v.turn === me ? "내가 묻는 중…" : `${cur.name} 차례`)),
+    lastText(v, me));
+  if (me < 0) {
+    app.replaceChildren(HB.el("div", { class: "table" }, status,
+      HB.el("div", { class: "panel" }, HB.el("p", { class: "warn", style: "margin:0" }, "이 방은 자리가 다 찼어요. 지금은 구경해요."), HB.el("p", { class: "hint", style: "margin:4px 0 0" }, "선생님이 다른 방을 열어 주면 그 방 코드로 들어가요.")),
+      HB.el("div", { class: "seats" }, ...v.players.map((p, i) => seatEl(v, i, null, { tag: p.bot ? "컴퓨터" : "" }))),
+      HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "진행 기록"), HB.el("div", { class: "log" }, ...logEls(v, 6)))));
+    return;
+  }
+  const others = v.players.map((p, i) => i).filter((i) => i !== me);
+  const meP = v.players[me];
+  const hint = waiting ? "물어보는 중이에요…" : myTurn ? (P.sel == null ? "물어볼 카드를 한 장 고르세요." : `"${Rules.card(v, P.sel)[0]}"를 누구에게 물어볼까요? 위에서 친구를 누르세요.`) : meP.say ? `나: ${meP.say}` : "다른 사람 차례예요…";
+  app.replaceChildren(HB.el("div", { class: "table" }, status,
+    HB.el("div", { class: "seats" }, ...others.map((i) => seatEl(v, i, myTurn && !waiting && P.sel != null && v.players[i].n > 0 ? () => ask(i) : null, { tag: v.players[i].bot ? "컴퓨터" : "" }))),
+    HB.el("section", { class: "panel" + (myTurn ? " myturn" : "") },
+      HB.el("div", { class: "me-head" },
+        HB.el("div", {}, HB.el("b", { class: "display", style: "font-size:20px" }, `${meP.name}의 카드 `), myTurn ? HB.el("span", { class: "chip turn" }, "내 차례") : null),
+        HB.el("div", { class: "num" }, `짝 ${meP.pairs.length} · `, HB.el("span", { class: "stars" }, `★${Rules.stars(v, meP)}`))),
+      HB.el("p", { class: "hint" }, hint),
+      HB.el("div", { class: "hand" }, ...[...v.hand].sort((a, b) => a - b).map((k) => cardEl(v, k, {
+        "aria-pressed": String(P.sel === k), disabled: !myTurn || waiting,
+        onclick: () => { P.sel = P.sel === k ? null : k; phoneRender(); },
+      }))),
+      pairChips(v, meP.pairs)),
+    HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, `더미 ${v.pile}장 · 진행 기록`), HB.el("div", { class: "log" }, ...logEls(v, 5)))));
+}
+
+// ───────────────────────── 시작
+restartBtn.addEventListener("click", async (e) => {
+  if (MODE === "host") return hostClose(e);
+  if (MODE === "phone") {
+    try { if (!P.g || P.g.phase === "lobby") await Room.net.set(`${Room.code}/players/${Room.net.uid}/on`, false); } catch (e) {}
+    Room.forget(); return goHome();
+  }
+  if (G) G.over = true;
+  renderSetup();
+});
+setInterval(() => { if (MODE === "host" && H.timer) hostRender(); }, 1000);
+(function boot() {
+  const q = (new URLSearchParams(location.search).get("room") || "").replace(/\D/g, "").slice(0, 5);
+  const sv = Room.saved(ROOT);
+  if (q && sv && sv.c === q) {
+    if (sv.role === "host") return hostResume(q);
+    const nm = store.get("gofish-name");
+    if (nm) { const { msg, go } = renderJoin(q, nm); return phoneJoin(q, nm, msg, go); }
+  }
+  if (q) { opts.mode = "room"; return renderJoin(q); }
+  renderSetup();
+})();
 </script>
 </body>
 </html>
