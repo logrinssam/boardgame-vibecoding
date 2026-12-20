@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>셈셈 스피드 사칙연산</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap">
+<style>
+/* 공통 */
+
+:root {
+  --bg: #eef3ec;
+  --table: #dfe9dc;
+  --surface: #ffffff;
+  --ink: #1d2b2a;
+  --muted: #5b6a66;
+  --line: #cbd8cf;
+  --accent: #e4513a;      /* 토마토: 주요 행동 */
+  --accent-ink: #ffffff;
+  --leaf: #2a8668;        /* 바오밥 초록: 성공·내 차례 */
+  --sun: #e9a21c;         /* 별·큐브 */
+  --sky: #2f74cf;         /* 정보 */
+  --shadow: 0 1px 0 rgba(29,43,42,.08), 0 6px 18px -8px rgba(29,43,42,.25);
+  --display: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --body: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --r: 14px;
+}
+
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 32px;
+}
+h1, h2, h3, .display { font-family: var(--display); font-weight: 400; text-wrap: balance; margin: 0; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+
+.bar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  max-width: 1080px; margin: 0 auto; padding-block: 14px;
+}
+.bar h1 { font-size: 26px; line-height: 1.1; }
+.bar .sub { color: var(--muted); font-size: 13px; }
+.bar .grow { flex: 1; min-width: 0; }
+.back { text-decoration: none; color: var(--muted); font-size: 14px; display: inline-flex; gap: 4px; align-items: center; }
+.back:hover { color: var(--ink); }
+
+.btn {
+  border: 0; border-radius: 999px; padding: 10px 18px; cursor: pointer;
+  background: var(--accent); color: var(--accent-ink); font-family: var(--display); font-size: 17px;
+  box-shadow: var(--shadow); transition: transform .12s ease;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--line); }
+.btn.leaf { background: var(--leaf); color: var(--accent-ink); }
+.btn.small { font-size: 14px; padding: 6px 12px; }
+
+.wrap { max-width: 1080px; margin: 0 auto; }
+.table { background: var(--table); border-radius: 22px; padding: 16px; display: grid; gap: 16px; }
+.panel { background: var(--surface); border-radius: var(--r); padding: 14px 16px; box-shadow: var(--shadow); min-width: 0; }
+.label { font-size: 12px; letter-spacing: .06em; color: var(--muted); }
+.stars { color: var(--sun); letter-spacing: 1px; }
+.num { font-variant-numeric: tabular-nums; }
+
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 13px; background: var(--bg); color: var(--ink); }
+.chip.turn { background: var(--leaf); color: var(--accent-ink); }
+
+/* 설정 화면 */
+.setup { display: grid; gap: 14px; max-width: 640px; margin: 8px auto 0; }
+.choice { display: flex; flex-wrap: wrap; gap: 8px; }
+.choice button {
+  border: 0; border-radius: 12px; padding: 10px 14px; cursor: pointer; background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--line); text-align: left;
+}
+.choice button[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--accent); }
+.choice b { font-family: var(--display); font-weight: 400; font-size: 17px; display: block; }
+.choice small { color: var(--muted); }
+
+/* 진행 기록 */
+.log { max-height: 180px; overflow-y: auto; font-size: 13.5px; display: grid; gap: 4px; }
+.log p { margin: 0; }
+.log p:first-child { font-weight: 700; }
+
+/* 알림 */
+.toast {
+  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 999px; font-family: var(--display); font-size: 17px;
+  box-shadow: var(--shadow); z-index: 50; max-width: calc(100vw - 32px); text-align: center;
+}
+
+/* 규칙 상자 */
+details.rules { background: var(--surface); border-radius: var(--r); padding: 10px 16px; box-shadow: var(--shadow); }
+details.rules summary { cursor: pointer; font-family: var(--display); font-size: 17px; }
+details.rules ol, details.rules ul { margin: 8px 0 4px; padding-left: 20px; }
+details.rules .note { color: var(--muted); font-size: 13px; }
+
+/* 결과 */
+.result { text-align: center; display: grid; gap: 10px; justify-items: center; padding: 24px 16px; }
+.result h2 { font-size: 34px; }
+.result table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.result td, .result th { padding: 6px 14px; border-bottom: 1px solid var(--line); text-align: left; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+  /* 6가지 색: 모두 공통 토큰(또는 토큰끼리 섞은 색)이라 밝은·어두운 테마 모두에서 바뀝니다. 색마다 모양이 하나씩 짝지어져 있어요. */
+  :root {
+    --c0: var(--accent);
+    --c1: var(--leaf);
+    --c2: var(--sun);
+    --c3: var(--sky);
+    --c4: color-mix(in oklch, var(--sky), var(--accent));
+    --c5: var(--muted);
+  }
+  .seats { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }
+  .seat { display: grid; gap: 2px; padding: 10px 12px; position: relative; }
+  .seat.me { box-shadow: inset 0 0 0 2px var(--leaf), var(--shadow); }
+  .seat.won { box-shadow: inset 0 0 0 3px var(--sun), var(--shadow); }
+  .seat.out { opacity: .6; }
+  .seat b { font-family: var(--display); font-weight: 400; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .seat .score { font-family: var(--display); font-size: 24px; line-height: 1.1; }
+  .seat .score small { font-family: var(--body); font-size: 12px; color: var(--muted); }
+  .seat .say { font-size: 12.5px; color: var(--muted); min-height: 1.4em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .arena { display: grid; gap: 12px; }
+  .arena-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .timer { height: 12px; border-radius: 999px; background: var(--bg); overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); }
+  .timer i { display: block; height: 100%; width: 100%; background: var(--leaf); border-radius: 999px; }
+  .timer.hurry i { background: var(--accent); }
+  .secs { font-family: var(--display); font-size: 18px; min-width: 3.2em; text-align: right; }
+
+  .stage { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
+  .opcard { width: 108px; display: grid; justify-items: center; gap: 4px; text-align: center; }
+  .opdisc {
+    width: 104px; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
+    background: repeating-conic-gradient(var(--table) 0 15deg, var(--surface) 15deg 30deg);
+    box-shadow: inset 0 0 0 4px var(--line), var(--shadow);
+  }
+  .opdisc svg { width: 76px; height: 76px; }
+  .opcard .label { line-height: 1.3; }
+  .face {
+    position: relative; width: min(300px, 100%); aspect-ratio: 1; border-radius: 50%;
+    background:
+      radial-gradient(circle at 50% 50%, transparent 0 62%, var(--bg) 62% 63%, transparent 63%),
+      var(--surface);
+    box-shadow: inset 0 0 0 5px var(--line), var(--shadow);
+    animation: flip .38s ease-out;
+  }
+  @keyframes flip { from { transform: perspective(700px) rotateY(80deg); opacity: .3; } to { transform: none; opacity: 1; } }
+  .tok { position: absolute; width: 25%; aspect-ratio: 1; transform: translate(-50%, -50%) rotate(var(--rot, 0deg)); transition: transform .25s ease, opacity .25s ease; }
+  .tok svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .face.reveal .tok { opacity: .25; }
+  .face.reveal .tok.hit { opacity: 1; transform: translate(-50%, -50%) scale(1.22); z-index: 2; }
+  .face.reveal .tok.hit svg { filter: drop-shadow(0 0 6px var(--sun)); }
+
+  .eq { min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; text-align: center; }
+  .eq .big { font-family: var(--display); font-size: 34px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .eq .big.ok { color: var(--leaf); }
+  .eq .big.miss { color: var(--muted); }
+  .eq .hint { width: 100%; }
+  .mini { width: 22px; height: 22px; vertical-align: -5px; }
+
+  .answer { display: grid; gap: 10px; }
+  .choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .choices button {
+    border: 0; border-radius: 14px; padding: 12px 4px; cursor: pointer; background: var(--surface);
+    box-shadow: inset 0 0 0 2px var(--line); font-family: var(--display); font-size: 28px; font-variant-numeric: tabular-nums;
+    min-width: 0;
+  }
+  .choices button:hover:not(:disabled) { box-shadow: inset 0 0 0 3px var(--accent); }
+  .choices button:disabled { opacity: .45; cursor: not-allowed; }
+  .choices button.right { box-shadow: inset 0 0 0 3px var(--leaf); opacity: 1; }
+  .choices button.wrong { box-shadow: inset 0 0 0 3px var(--accent); }
+  .typein { display: flex; gap: 8px; align-items: center; }
+  .typein input {
+    flex: 1; min-width: 0; font: inherit; font-family: var(--display); font-size: 22px; padding: 8px 14px; border-radius: 12px;
+    border: 0; box-shadow: inset 0 0 0 2px var(--line); background: var(--surface); color: var(--ink);
+  }
+  .typein input:focus-visible { box-shadow: inset 0 0 0 3px var(--sky); outline: none; }
+  .typein input:disabled { opacity: .5; }
+  .status { font-size: 14px; color: var(--muted); min-height: 1.5em; }
+  .status.bad { color: var(--accent); }
+  .status.good { color: var(--leaf); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px; }
+  .legend .chip { gap: 4px; }
+  .lower { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 720px) {
+    .lower { grid-template-columns: 1fr; }
+    .choices { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 420px) {
+    .table { padding: 10px; gap: 10px; }
+    .opcard { width: 100%; grid-auto-flow: column; justify-content: center; align-items: center; gap: 10px; text-align: left; }
+    .opdisc { width: 84px; }
+    .opdisc svg { width: 60px; height: 60px; }
+    .face { width: min(230px, 100%); }
+    .opdisc { width: 64px; }
+    .opdisc svg { width: 44px; height: 44px; }
+    .seats .panel { padding: 8px 10px; }
+  }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="grow">
+    <h1>셈셈 스피드 사칙연산</h1>
+    <div class="sub">같은 색 두 수를 셈해서 가장 먼저 외치기 · 2~6인 · 만 7세 이상 · 약 10분</div>
+  </div>
+  <button class="btn ghost small" id="restart" type="button" hidden>처음으로</button>
+</header>
+
+<main class="wrap" id="app"></main>
+
+<script>
+const HB = {
+  shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  },
+  pick: (a) => a[Math.floor(Math.random() * a.length)],
+  sleep: (ms) => new Promise((r) => setTimeout(r, HB.fast ? Math.min(ms, 40) : ms)),
+  fast: false, // 자동 테스트용: true면 봇 대기 시간을 줄입니다.
+  $: (sel, root = document) => root.querySelector(sel),
+  el(tag, attrs = {}, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === "class") n.className = v;
+      else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+      else if (v !== false && v != null) n.setAttribute(k, v === true ? "" : v);
+    }
+    for (const k of kids.flat()) if (k != null && k !== false) n.append(k.nodeType ? k : String(k));
+    return n;
+  },
+  toast(msg, ms = 1600) {
+    let t = document.querySelector(".toast");
+    if (!t) { t = HB.el("div", { class: "toast", role: "status" }); document.body.append(t); }
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(HB._tt); HB._tt = setTimeout(() => (t.hidden = true), ms);
+  },
+  log(box, msg) {
+    box.prepend(HB.el("p", {}, msg));
+    while (box.children.length > 40) box.lastChild.remove();
+  },
+  // 한 그룹 안에서 하나만 눌린 상태가 되는 선택 버튼
+  choice(container, items, value, onPick) {
+    container.replaceChildren(...items.map((it) => HB.el("button", {
+      type: "button", "aria-pressed": String(it.value === value),
+      onclick: (e) => { [...container.children].forEach((b) => b.setAttribute("aria-pressed", "false"));
+        e.currentTarget.setAttribute("aria-pressed", "true"); onPick(it.value); },
+    }, HB.el("b", {}, it.label), it.hint ? HB.el("small", {}, it.hint) : null)));
+  },
+  stars: (n) => "★".repeat(n),
+  BOT_NAMES: ["바오", "밥이", "행복이", "콩콩"],
+};
+</script>
+<script>
+if (location.hash === "#fast") HB.fast = true;
+
+// ==== LOGIC START — 화면과 무관한 순수 함수들 (나중에 서버로 옮길 수 있어요)
+const COLORS = [
+  { name: "빨강", shape: "circle", label: "동그라미" },
+  { name: "초록", shape: "square", label: "네모" },
+  { name: "노랑", shape: "triangle", label: "세모" },
+  { name: "파랑", shape: "diamond", label: "마름모" },
+  { name: "보라", shape: "star", label: "별" },
+  { name: "회색", shape: "hexagon", label: "육각" },
+];
+const OPS_ALL = ["+", "−", "×", "÷"];
+const OPS_EASY = ["+", "−"];
+const ROUND_MS = 10000;
+const BOT_LEVELS = {
+  easy: { min: 6000, max: 9000, err: 0.18 },
+  normal: { min: 3500, max: 6000, err: 0.1 },
+  hard: { min: 2000, max: 3500, err: 0.05 },
+};
+// 숫자가 놓일 자리(카드 중심 기준 %): 가운데 1곳 + 둘레 6곳
+const SLOT_COUNT = 7;
+
+function randInt(rng, a, b) { return a + Math.floor(rng() * (b - a + 1)); }
+function shuffled(arr, rng) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function compute(op, a, b) {
+  if (op === "+") return a + b;
+  if (op === "−") return a - b;
+  if (op === "×") return a * b;
+  if (op === "÷") return b !== 0 && a % b === 0 ? a / b : NaN;
+  return NaN;
+}
+// 연산마다 정해진 범위 안에서 두 수를 만듭니다. − 와 ÷ 는 큰 수가 앞.
+function makePair(op, rng) {
+  if (op === "+") { const a = randInt(rng, 1, 20), b = randInt(rng, 1, 20); return { a, b }; }
+  if (op === "−") { const x = randInt(rng, 1, 20), y = randInt(rng, 1, 20); return { a: Math.max(x, y), b: Math.min(x, y) }; }
+  if (op === "×") return { a: randInt(rng, 1, 9), b: randInt(rng, 1, 9) };
+  const d = randInt(rng, 2, 9), q = randInt(rng, 1, 9); // ÷
+  return { a: d * q, b: d };
+}
+function distractorValue(op, rng) {
+  if (op === "×") return randInt(rng, 1, 9);
+  if (op === "÷") return rng() < 0.5 ? randInt(rng, 2, 9) : randInt(rng, 10, 72);
+  return randInt(rng, 1, 20);
+}
+/** 한 장(라운드): 다음 카드 뒷면의 연산 기호 + 지금 뒤집힌 카드의 숫자 면 */
+function makeCard({ ops = OPS_ALL, rng = Math.random } = {}) {
+  const op = ops[Math.floor(rng() * ops.length)];
+  const nColors = randInt(rng, 4, 6);
+  const colors = shuffled([0, 1, 2, 3, 4, 5], rng).slice(0, nColors);
+  const opColor = colors[0];
+  const { a, b } = makePair(op, rng);
+  const raw = [{ v: a, c: opColor, hit: true }, { v: b, c: opColor, hit: true },
+    ...colors.slice(1).map((c) => ({ v: distractorValue(op, rng), c, hit: false }))];
+  const slots = shuffled([...Array(SLOT_COUNT).keys()], rng);
+  const spin = rng() * 60;
+  const nums = shuffled(raw, rng).map((n, i) => {
+    const s = slots[i];
+    let x = 50, y = 50;
+    if (s > 0) {
+      const ang = ((s - 1) * 60 + spin) * Math.PI / 180;
+      x = 50 + 30 * Math.cos(ang); y = 50 + 30 * Math.sin(ang);
+    }
+    return { ...n, x: x + (rng() - 0.5) * 4, y: y + (rng() - 0.5) * 4, rot: Math.round((rng() - 0.5) * 30) };
+  });
+  const answer = compute(op, a, b);
+  return { op, opColor, colors, nums, a, b, answer, eq: `${a} ${op} ${b} = ${answer}` };
+}
+function parseAnswer(value) {
+  if (typeof value === "number") return value;
+  const s = String(value).trim().replace(/[０-９]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 0xfee0));
+  return /^\d+$/.test(s) ? Number(s) : NaN;
+}
+function checkAnswer(card, value) { return parseAnswer(value) === card.answer; }
+/** 정답 1개 + 그럴듯한 오답 3개 */
+function makeChoices(card, rng = Math.random) {
+  const { a, b, answer, op } = card;
+  const near = [answer + 1, answer - 1, answer + 2, answer - 2];
+  const tricky = [a + b, a - b, a * b, a % b === 0 ? a / b : NaN, answer + 10, answer - 10];
+  for (const n of card.nums) if (!n.hit) { tricky.push(compute(op, Math.max(n.v, a), Math.min(n.v, a)), compute(op, Math.max(n.v, b), Math.min(n.v, b))); }
+  const ok = (v) => Number.isInteger(v) && v >= 0 && v !== answer && v <= 200;
+  const pool = [...new Set(shuffled(tricky, rng).filter(ok))];
+  const nearPool = [...new Set(shuffled(near, rng).filter(ok))];
+  const out = [];
+  // 섞어서: 근처 수 1~2개 + 다른 계산 실수 1~2개
+  const takeNear = rng() < 0.5 ? 1 : 2;
+  for (const v of nearPool) { if (out.length >= takeNear) break; out.push(v); }
+  for (const v of pool) { if (out.length >= 3) break; if (!out.includes(v)) out.push(v); }
+  for (const v of nearPool) { if (out.length >= 3) break; if (!out.includes(v)) out.push(v); }
+  for (let k = 3; out.length < 3; k++) if (!out.includes(answer + k)) out.push(answer + k);
+  return shuffled([answer, ...out], rng);
+}
+/** 컴퓨터 한 명이 이 카드에서 언제, 무엇을 말할지 */
+function botPlan(card, level, rng = Math.random) {
+  const L = BOT_LEVELS[level] || BOT_LEVELS.normal;
+  let delay = L.min + rng() * (L.max - L.min);
+  if (card.op === "×" || card.op === "÷") delay *= 1.08; // 곱셈·나눗셈은 조금 더 생각해요
+  if (card.answer > 20) delay *= 1.05;
+  const correct = rng() >= L.err;
+  let value = card.answer;
+  if (!correct) { const wrong = makeChoices(card, rng).filter((v) => v !== card.answer); value = wrong[Math.floor(rng() * wrong.length)]; }
+  return { delay: Math.round(delay), correct, value };
+}
+function makeDeck(count, ops, rng = Math.random) { return Array.from({ length: count }, () => makeCard({ ops, rng })); }
+function rankPlayers(players) {
+  const sorted = [...players].sort((x, y) => y.score - x.score || x.wrong - y.wrong);
+  let rank = 0, prev = null;
+  return sorted.map((p, i) => { if (!prev || p.score !== prev.score || p.wrong !== prev.wrong) rank = i + 1; prev = p; return { p, rank }; });
+}
+// ==== LOGIC END
+
+// ───────────────────────── 그리기 도구 (SVG 모양)
+function shapePath(shape) {
+  switch (shape) {
+    case "circle": return '<circle cx="50" cy="50" r="42"/>';
+    case "square": return '<rect x="10" y="10" width="80" height="80" rx="12"/>';
+    case "triangle": return '<path d="M50 6 L95 88 L5 88 Z" stroke-linejoin="round"/>';
+    case "diamond": return '<path d="M50 3 L97 50 L50 97 L3 50 Z" stroke-linejoin="round"/>';
+    case "star": return '<path d="M50 4 L62 36 L96 37 L69 58 L79 92 L50 72 L21 92 L31 58 L4 37 L38 36 Z" stroke-linejoin="round"/>';
+    default: return '<path d="M27 8 L73 8 L96 50 L73 92 L27 92 L4 50 Z" stroke-linejoin="round"/>';
+  }
+}
+function tokenSVG(colorIdx, text, { solid = false } = {}) {
+  const sh = COLORS[colorIdx].shape;
+  const col = `var(--c${colorIdx})`;
+  const fill = solid ? col : `color-mix(in srgb, ${col} 26%, var(--surface))`;
+  const ty = sh === "triangle" ? 70 : sh === "star" ? 62 : 51;
+  const t = String(text);
+  const fs = (sh === "triangle" || sh === "star") ? (t.length > 1 ? 28 : 34) : (t.length > 1 ? 40 : 46);
+  const txtFill = solid ? "var(--surface)" : "var(--ink)";
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><g style="fill:${fill};stroke:${col};stroke-width:7">${shapePath(sh)}</g>` +
+    `<text x="50" y="${ty}" text-anchor="middle" dominant-baseline="middle" style="fill:${txtFill};font-family:var(--display);font-size:${fs}px">${t}</text></svg>`;
+}
+function svgNode(html, cls) { const s = HB.el("span", { class: cls || "" }); s.innerHTML = html; return s; }
+const colorWord = (i) => `${COLORS[i].name} ${COLORS[i].label}`;
+
+// ───────────────────────── 설정 화면
+const app = document.getElementById("app");
+const opts = { bots: 2, level: "normal", mode: "all", count: 20 };
+const EXTRA_NAMES = ["또또", "두리", "새싹"];
+let G = null;
+const T = (ms) => (HB.fast ? Math.max(30, ms / 25) : ms);
+
+function renderSetup() {
+  stopGame();
+  G = null;
+  document.getElementById("restart").hidden = true;
+  const botBox = HB.el("div", { class: "choice" });
+  const lvBox = HB.el("div", { class: "choice" });
+  const modeBox = HB.el("div", { class: "choice" });
+  const cntBox = HB.el("div", { class: "choice" });
+  HB.choice(botBox, [1, 2, 3, 4, 5].map((n) => ({ value: n, label: `${n + 1}인`, hint: `컴퓨터 ${n}명` })), opts.bots, (v) => (opts.bots = v));
+  HB.choice(lvBox, [
+    { value: "easy", label: "쉬움", hint: "6~9초쯤 걸려요" },
+    { value: "normal", label: "보통", hint: "3.5~6초쯤" },
+    { value: "hard", label: "어려움", hint: "2~3.5초, 번개처럼" },
+  ], opts.level, (v) => (opts.level = v));
+  HB.choice(modeBox, [
+    { value: "easy", label: "쉬운 모드", hint: "+ − 카드만" },
+    { value: "all", label: "사칙연산", hint: "+ − × ÷ 모두" },
+  ], opts.mode, (v) => (opts.mode = v));
+  HB.choice(cntBox, [
+    { value: 20, label: "20장", hint: "짧게 한 판" },
+    { value: 40, label: "40장", hint: "넉넉하게" },
+  ], opts.count, (v) => (opts.count = v));
+  app.replaceChildren(HB.el("section", { class: "setup" },
+    HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "인원"), botBox),
+    HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "컴퓨터 실력"), lvBox),
+    HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "카드 종류"), modeBox),
+    HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "카드 수"), cntBox),
+    legendPanel(),
+    rulesBox(),
+    HB.el("button", { class: "btn", type: "button", id: "start", onclick: start }, "게임 시작"),
+  ));
+}
+
+function legendPanel() {
+  return HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "색과 모양 — 색이 같으면 모양도 같아요"),
+    HB.el("div", { class: "legend", style: "margin-top:6px" }, ...COLORS.map((c, i) =>
+      HB.el("span", { class: "chip" }, svgNode(tokenSVG(i, ""), "mini"), colorWord(i)))));
+}
+
+function rulesBox() {
+  return HB.el("details", { class: "rules" }, HB.el("summary", {}, "게임 방법"),
+    HB.el("ol", {},
+      HB.el("li", {}, "카드 더미 맨 위 카드를 바깥쪽으로 뒤집어 놓아요. 그러면 뒤집힌 카드의 숫자 면과, 더미에 남은 다음 카드 뒷면의 연산 기호(+ − × ÷)가 함께 보여요."),
+      HB.el("li", {}, "연산 기호의 색을 보고, 숫자 면에서 같은 색 숫자 두 개를 찾아요. 같은 색 숫자는 꼭 두 개뿐이에요."),
+      HB.el("li", {}, "두 수를 그 기호로 셈해요. 빼기(−)와 나누기(÷)는 큰 수에서 작은 수를 빼고, 큰 수를 작은 수로 나눠요."),
+      HB.el("li", {}, "가장 먼저 정답을 말한 사람이 그 카드를 가져가요."),
+      HB.el("li", {}, "쉬운 모드에서는 + 와 − 카드만 써요.")),
+    HB.el("p", { class: "note" }, "온라인판 보충 규칙:"),
+    HB.el("ul", { class: "note" },
+      HB.el("li", {}, "한 판에 카드 20장(또는 40장)을 쓰고, 카드를 가장 많이 모은 사람이 이겨요. 같으면 틀린 횟수가 적은 사람이 앞서요."),
+      HB.el("li", {}, "틀린 답을 말하면 그 카드에서는 더 이상 답할 수 없어요."),
+      HB.el("li", {}, "10초 안에 아무도 맞히지 못하거나 모두 틀리면 그 카드는 버려져요."),
+      HB.el("li", {}, "보기 4개 중 하나를 누르거나, 숫자를 직접 쳐서 Enter 로 답해요."),
+      HB.el("li", {}, "색을 구별하기 어렵다면 모양을 보세요. 연산 기호와 같은 모양의 숫자 두 개를 찾으면 돼요.")));
+}
+
+// ───────────────────────── 게임 진행
+function stopGame() {
+  if (!G) return;
+  G.over = true;
+  clearInterval(G.tick);
+  G.timers.forEach(clearTimeout);
+  G.timers = [];
+}
+
+function start() {
+  stopGame();
+  const names = HB.shuffle([...HB.BOT_NAMES]).concat(HB.shuffle([...EXTRA_NAMES]));
+  G = {
+    deck: makeDeck(opts.count, opts.mode === "easy" ? OPS_EASY : OPS_ALL),
+    idx: -1, card: null, phase: "idle", over: false, timers: [], tick: null, deadline: 0,
+    discarded: 0, choices: [],
+    players: Array.from({ length: opts.bots + 1 }, (_, i) => ({
+      name: i === 0 ? "나" : names[i - 1], bot: i > 0, score: 0, wrong: 0, locked: false, say: "",
+    })),
+  };
+  document.getElementById("restart").hidden = false;
+  buildTable();
+  HB.log(G.logBox, `${opts.count}장으로 시작! 같은 색 두 수를 찾아 셈하세요.`);
+  nextCard();
+}
+
+function later(fn, ms) { const id = setTimeout(fn, ms); G.timers.push(id); return id; }
+
+function nextCard() {
+  if (!G || G.over) return;
+  G.timers.forEach(clearTimeout); G.timers = [];
+  G.idx++;
+  if (G.idx >= G.deck.length) return finish();
+  const card = G.card = G.deck[G.idx];
+  G.phase = "play";
+  G.choices = makeChoices(card);
+  G.myWrong = null;
+  G.players.forEach((p) => { p.locked = false; p.say = p.bot ? "생각 중…" : ""; p.won = false; });
+  G.myStatus = { text: `${colorWord(card.opColor)} 두 수를 ${card.op} 해 보세요.`, cls: "" };
+  renderCard(); renderAnswer(); renderSeats();
+  const round = G.idx;
+  G.players.forEach((p, i) => {
+    if (!p.bot) return;
+    const plan = botPlan(card, opts.level);
+    if (plan.delay < ROUND_MS) later(() => { if (G && G.idx === round) submit(i, plan.value); }, T(plan.delay));
+  });
+  G.deadline = performance.now() + T(ROUND_MS);
+  clearInterval(G.tick);
+  G.tick = setInterval(tickTimer, HB.fast ? 20 : 100);
+  tickTimer();
+  if (matchMedia("(pointer: fine)").matches) G.input.focus({ preventScroll: true });
+}
+
+function tickTimer() {
+  if (!G || G.phase !== "play") return;
+  const left = Math.max(0, G.deadline - performance.now());
+  const frac = left / T(ROUND_MS);
+  G.timerBar.style.width = `${frac * 100}%`;
+  G.timerBox.classList.toggle("hurry", frac < 0.3);
+  G.timerBox.setAttribute("aria-valuenow", String(Math.ceil(left / (HB.fast ? 1 : 1000))));
+  G.secs.textContent = HB.fast ? "…" : `${Math.ceil(left / 1000)}초`;
+  if (left <= 0) resolve(-1, "time");
+}
+
+/** 누군가(사람·컴퓨터 공통) 답을 말함 */
+function submit(i, value) {
+  if (!G || G.phase !== "play") return;
+  const p = G.players[i];
+  if (p.locked) return;
+  const n = parseAnswer(value);
+  if (Number.isNaN(n)) { if (!p.bot) setStatus("숫자로 답해 주세요.", "bad"); return; }
+  if (checkAnswer(G.card, n)) return resolve(i, "win", n);
+  p.locked = true; p.wrong++;
+  p.say = `"${n}" 땡!`;
+  HB.log(G.logBox, `${p.name}: ${n}? 땡! 이 카드는 쉬어요.`);
+  if (!p.bot) {
+    setStatus(`${n}은(는) 아니에요. 이 카드는 쉬어요.`, "bad");
+    HB.toast("땡! 이 카드는 쉬어요");
+    renderAnswer(n);
+  }
+  renderSeats();
+  if (G.players.every((q) => q.locked)) resolve(-1, "allwrong");
+}
+
+function resolve(winner, why, value) {
+  if (G.phase !== "play") return;
+  G.phase = "show";
+  clearInterval(G.tick);
+  G.timers.forEach(clearTimeout); G.timers = [];
+  const c = G.card;
+  if (winner >= 0) {
+    const w = G.players[winner];
+    w.score++; w.won = true; w.say = `"${value}" 정답!`;
+    HB.log(G.logBox, `${w.name}: ${c.eq} 정답! 카드 획득 (${w.score}장)`);
+    if (!w.bot) { setStatus("정답! 카드를 가져왔어요.", "good"); HB.toast(`정답! ${c.eq}`); }
+    else if (!G.players[0].locked) setStatus(`${w.name}이(가) 먼저 맞혔어요.`, "");
+  } else {
+    G.discarded++;
+    HB.log(G.logBox, `${why === "time" ? "시간 끝!" : "모두 틀렸어요."} ${c.eq} — 카드는 버려요.`);
+    setStatus(why === "time" ? "시간 끝! 카드는 버려요." : "모두 틀려서 카드는 버려요.", "");
+  }
+  G.players.forEach((p) => { if (p.bot && p.say === "생각 중…") p.say = ""; });
+  G.timerBar.style.width = "0%";
+  G.secs.textContent = "";
+  G.faceEl.classList.add("reveal");
+  G.eqBox.replaceChildren(
+    HB.el("span", { class: "big " + (winner >= 0 ? "ok" : "miss") }, c.eq),
+    HB.el("span", { class: "hint" }, winner >= 0 ? `${G.players[winner].name} 카드 획득` : "아무도 가져가지 못했어요"));
+  renderAnswer(); renderSeats();
+  later(nextCard, T(winner >= 0 ? 2000 : 2400));
+}
+
+function setStatus(text, cls) { G.myStatus = { text, cls }; if (G.statusEl) { G.statusEl.textContent = text; G.statusEl.className = "status " + cls; } }
+
+// ───────────────────────── 화면
+function buildTable() {
+  G.seatsBox = HB.el("div", { class: "seats" });
+  G.progress = HB.el("span", { class: "chip num" });
+  G.secs = HB.el("span", { class: "secs num" });
+  G.timerBar = HB.el("i");
+  G.timerBox = HB.el("div", { class: "timer", role: "progressbar", "aria-label": "남은 시간", "aria-valuemin": "0", "aria-valuemax": "10" }, G.timerBar);
+  G.stage = HB.el("div", { class: "stage" });
+  G.eqBox = HB.el("div", { class: "eq", "aria-live": "polite" });
+  G.choiceBox = HB.el("div", { class: "choices" });
+  G.input = HB.el("input", { type: "text", inputmode: "numeric", pattern: "[0-9]*", autocomplete: "off", placeholder: "숫자 입력", "aria-label": "답 입력", maxlength: "3",
+    onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); typeSubmit(); } } });
+  G.sendBtn = HB.el("button", { class: "btn", type: "button", onclick: typeSubmit }, "답하기");
+  G.statusEl = HB.el("p", { class: "status", style: "margin:0", "aria-live": "polite" });
+  G.logBox = HB.el("div", { class: "log", "aria-live": "polite" });
+  app.replaceChildren(HB.el("div", { class: "table" },
+    G.seatsBox,
+    HB.el("section", { class: "panel arena" },
+      HB.el("div", { class: "arena-head" }, G.progress, G.secs),
+      G.timerBox, G.stage, G.eqBox),
+    HB.el("section", { class: "panel answer" },
+      HB.el("div", { class: "label" }, "답하기 — 보기를 누르거나 숫자를 쳐요"),
+      G.choiceBox,
+      HB.el("div", { class: "typein" }, G.input, G.sendBtn),
+      G.statusEl),
+    HB.el("div", { class: "lower" },
+      HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "진행 기록"), G.logBox),
+      legendPanel())),
+    rulesBox());
+  // 좁은 화면: 카드와 보기 버튼이 한 화면에 들어오도록 타이머부터 보이게 스크롤
+  if (innerWidth < 720) setTimeout(() => G && G.timerBox && G.timerBox.scrollIntoView({ block: "start" }), 150);
+}
+
+function typeSubmit() {
+  if (!G || G.phase !== "play" || G.players[0].locked) return;
+  const v = G.input.value;
+  if (!v.trim()) return;
+  G.input.value = "";
+  submit(0, v);
+}
+
+function renderCard() {
+  const c = G.card;
+  G.progress.textContent = `카드 ${G.idx + 1} / ${G.deck.length} · 남은 ${G.deck.length - G.idx - 1}장`;
+  const face = HB.el("div", { class: "face", role: "img",
+    "aria-label": "숫자 면: " + c.nums.map((n) => `${colorWord(n.c)} ${n.v}`).join(", ") });
+  for (const n of c.nums) {
+    const t = svgNode(tokenSVG(n.c, n.v), "tok" + (n.hit ? " hit" : ""));
+    t.style.left = `${n.x}%`; t.style.top = `${n.y}%`; t.style.setProperty("--rot", `${n.rot}deg`);
+    face.append(t);
+  }
+  G.faceEl = face;
+  const opDisc = HB.el("div", { class: "opdisc", role: "img", "aria-label": `연산 기호 ${c.op}, ${colorWord(c.opColor)}` });
+  opDisc.innerHTML = tokenSVG(c.opColor, c.op, { solid: true });
+  G.stage.replaceChildren(
+    HB.el("div", { class: "opcard" }, opDisc,
+      HB.el("div", { class: "label" }, "다음 카드 뒷면", HB.el("br"), HB.el("b", {}, colorWord(c.opColor)), ` 두 수를 ${c.op}`)),
+    face);
+  G.eqBox.replaceChildren(HB.el("span", { class: "hint" }, c.op === "−" || c.op === "÷" ? "큰 수를 앞에 두고 셈해요." : "같은 색·같은 모양 두 수를 찾아요."));
+}
+
+function renderAnswer(wrongPick) {
+  const me = G.players[0];
+  const can = G.phase === "play" && !me.locked;
+  G.choiceBox.replaceChildren(...G.choices.map((v) => {
+    const cls = G.phase === "show" && v === G.card.answer ? "right" : (wrongPick === v || G.myWrong === v) ? "wrong" : "";
+    return HB.el("button", { type: "button", class: cls, disabled: !can, onclick: () => submit(0, v), "aria-label": `${v}라고 답하기` }, String(v));
+  }));
+  if (wrongPick != null) G.myWrong = wrongPick;
+  G.input.disabled = !can; G.sendBtn.disabled = !can;
+  setStatus(G.myStatus.text, G.myStatus.cls);
+}
+
+function renderSeats() {
+  G.seatsBox.replaceChildren(...G.players.map((p) =>
+    HB.el("div", { class: "panel seat" + (p.bot ? "" : " me") + (p.won ? " won" : "") + (p.locked ? " out" : "") },
+      HB.el("b", {}, p.name),
+      HB.el("div", { class: "score num" }, p.score, HB.el("small", {}, " 장")),
+      HB.el("div", { class: "say" }, p.say || (p.bot ? "" : "나")))));
+}
+
+function finish() {
+  stopGame();
+  const ranked = rankPlayers(G.players);
+  const top = ranked.filter((r) => r.rank === 1);
+  const meTop = top.some((r) => !r.p.bot);
+  const title = top.length > 1 ? (meTop ? "공동 1등이에요!" : `${top.map((r) => r.p.name).join(", ")} 공동 1등!`)
+    : meTop ? "내가 이겼어요!" : `${top[0].p.name} 승리!`;
+  app.replaceChildren(HB.el("section", { class: "panel result" },
+    HB.el("h2", {}, title),
+    HB.el("p", { class: "hint", style: "margin:0;color:var(--muted)" }, `카드 ${G.deck.length}장 중 버려진 카드 ${G.discarded}장 · 같으면 틀린 횟수가 적은 사람이 앞서요.`),
+    HB.el("table", {}, HB.el("tr", {}, HB.el("th", {}, "순위"), HB.el("th", {}, "이름"), HB.el("th", {}, "카드"), HB.el("th", {}, "틀림")),
+      ...ranked.map((r) => HB.el("tr", {}, HB.el("td", {}, r.rank), HB.el("td", {}, r.p.name), HB.el("td", {}, `${r.p.score}장`), HB.el("td", {}, r.p.wrong)))),
+    HB.el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;justify-content:center" },
+      HB.el("button", { class: "btn", type: "button", onclick: start }, "한 판 더"),
+      HB.el("button", { class: "btn ghost", type: "button", onclick: renderSetup }, "설정 바꾸기"))));
+}
+
+document.getElementById("restart").addEventListener("click", renderSetup);
+renderSetup();
+</script>
+</body>
+</html>

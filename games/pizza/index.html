@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>셈셈 피자가게</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap">
+<style>
+/* 공통 */
+
+:root {
+  --bg: #eef3ec;
+  --table: #dfe9dc;
+  --surface: #ffffff;
+  --ink: #1d2b2a;
+  --muted: #5b6a66;
+  --line: #cbd8cf;
+  --accent: #e4513a;      /* 토마토: 주요 행동 */
+  --accent-ink: #ffffff;
+  --leaf: #2a8668;        /* 바오밥 초록: 성공·내 차례 */
+  --sun: #e9a21c;         /* 별·큐브 */
+  --sky: #2f74cf;         /* 정보 */
+  --shadow: 0 1px 0 rgba(29,43,42,.08), 0 6px 18px -8px rgba(29,43,42,.25);
+  --display: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --body: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --r: 14px;
+}
+
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 32px;
+}
+h1, h2, h3, .display { font-family: var(--display); font-weight: 400; text-wrap: balance; margin: 0; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+
+.bar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  max-width: 1080px; margin: 0 auto; padding-block: 14px;
+}
+.bar h1 { font-size: 26px; line-height: 1.1; }
+.bar .sub { color: var(--muted); font-size: 13px; }
+.bar .grow { flex: 1; min-width: 0; }
+.back { text-decoration: none; color: var(--muted); font-size: 14px; display: inline-flex; gap: 4px; align-items: center; }
+.back:hover { color: var(--ink); }
+
+.btn {
+  border: 0; border-radius: 999px; padding: 10px 18px; cursor: pointer;
+  background: var(--accent); color: var(--accent-ink); font-family: var(--display); font-size: 17px;
+  box-shadow: var(--shadow); transition: transform .12s ease;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--line); }
+.btn.leaf { background: var(--leaf); color: var(--accent-ink); }
+.btn.small { font-size: 14px; padding: 6px 12px; }
+
+.wrap { max-width: 1080px; margin: 0 auto; }
+.table { background: var(--table); border-radius: 22px; padding: 16px; display: grid; gap: 16px; }
+.panel { background: var(--surface); border-radius: var(--r); padding: 14px 16px; box-shadow: var(--shadow); min-width: 0; }
+.label { font-size: 12px; letter-spacing: .06em; color: var(--muted); }
+.stars { color: var(--sun); letter-spacing: 1px; }
+.num { font-variant-numeric: tabular-nums; }
+
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 13px; background: var(--bg); color: var(--ink); }
+.chip.turn { background: var(--leaf); color: var(--accent-ink); }
+
+/* 설정 화면 */
+.setup { display: grid; gap: 14px; max-width: 640px; margin: 8px auto 0; }
+.choice { display: flex; flex-wrap: wrap; gap: 8px; }
+.choice button {
+  border: 0; border-radius: 12px; padding: 10px 14px; cursor: pointer; background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--line); text-align: left;
+}
+.choice button[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--accent); }
+.choice b { font-family: var(--display); font-weight: 400; font-size: 17px; display: block; }
+.choice small { color: var(--muted); }
+
+/* 진행 기록 */
+.log { max-height: 180px; overflow-y: auto; font-size: 13.5px; display: grid; gap: 4px; }
+.log p { margin: 0; }
+.log p:first-child { font-weight: 700; }
+
+/* 알림 */
+.toast {
+  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 999px; font-family: var(--display); font-size: 17px;
+  box-shadow: var(--shadow); z-index: 50; max-width: calc(100vw - 32px); text-align: center;
+}
+
+/* 규칙 상자 */
+details.rules { background: var(--surface); border-radius: var(--r); padding: 10px 16px; box-shadow: var(--shadow); }
+details.rules summary { cursor: pointer; font-family: var(--display); font-size: 17px; }
+details.rules ol, details.rules ul { margin: 8px 0 4px; padding-left: 20px; }
+details.rules .note { color: var(--muted); font-size: 13px; }
+
+/* 결과 */
+.result { text-align: center; display: grid; gap: 10px; justify-items: center; padding: 24px 16px; }
+.result h2 { font-size: 34px; }
+.result table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.result td, .result th { padding: 6px 14px; border-bottom: 1px solid var(--line); text-align: left; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<style>
+  .ic { display: inline-grid; place-items: center; line-height: 0; flex: none; }
+  .ic svg { display: block; }
+
+  .seats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .seat { display: grid; gap: 4px; }
+  .seat.active { box-shadow: inset 0 0 0 3px var(--leaf), var(--shadow); }
+  .who { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .who b { font-family: var(--display); font-weight: 400; font-size: 18px; display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--line); }
+  .mini { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+  .mini .ic.off { opacity: .25; }
+  .bubble { font-size: 13px; color: var(--muted); min-height: 1.4em; }
+
+  .main { display: grid; gap: 16px; grid-template-columns: 1fr; }
+  .side { display: grid; gap: 16px; align-content: start; min-width: 0; }
+  @media (min-width: 880px) { .main { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; } }
+
+  .boardp { padding: 8px; }
+  .board { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px; max-width: 600px; margin: 0 auto; }
+  .cell { position: relative; aspect-ratio: 1; border-radius: 6px; display: grid; grid-template-rows: 1fr 1fr; place-items: center;
+    background: color-mix(in srgb, var(--tint) 16%, var(--surface)); min-width: 0; overflow: hidden; }
+  .cell .n { font-family: var(--display); font-size: clamp(10px, 2.6vw, 15px); line-height: 1; align-self: end; font-variant-numeric: tabular-nums; }
+  .cell .ic { align-self: start; padding-top: 1px; }
+  .cell .ic svg { width: clamp(11px, 3vw, 20px); height: clamp(11px, 3vw, 20px); }
+  .cell.tgt { box-shadow: inset 0 0 0 2px var(--ink); background: color-mix(in srgb, var(--tint) 40%, var(--surface)); }
+  .cell.sel { box-shadow: inset 0 0 0 3px var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--surface)); }
+  .cell.land { animation: land .5s ease; }
+  @keyframes land { 50% { transform: scale(1.18); } }
+  .pawn { position: absolute; width: 30%; height: 30%; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--surface); }
+  .pawn.p0 { left: 2px; top: 2px; } .pawn.p1 { right: 2px; top: 2px; }
+  .pawn.p2 { left: 2px; bottom: 2px; } .pawn.p3 { right: 2px; bottom: 2px; }
+  .pawn.me { width: 36%; height: 36%; box-shadow: 0 0 0 1.5px var(--surface), 0 0 0 3px var(--ink); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: center; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 3px; }
+
+  .me-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .order { margin-top: 10px; border-radius: 12px; padding: 10px; background: var(--bg); }
+  .order .oname { font-family: var(--display); font-size: 18px; }
+  .slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+  .slot { border-radius: 10px; padding: 6px 4px; display: grid; justify-items: center; gap: 2px; font-size: 13px; text-align: center;
+    background: var(--surface); box-shadow: inset 0 0 0 2px var(--line); }
+  .slot.off .ic { opacity: .28; }
+  .slot.off { box-shadow: inset 0 0 0 2px var(--line); border: 0; color: var(--muted); }
+  .slot.on { box-shadow: inset 0 0 0 3px var(--leaf); }
+  .made { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+  .hand { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .pcard { border: 0; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow), inset 0 0 0 2px var(--line);
+    min-height: 92px; display: grid; place-items: center; gap: 0; padding: 8px 4px; cursor: pointer; transition: transform .15s ease; min-width: 0; }
+  .pcard .v { font-family: var(--display); font-size: 32px; line-height: 1.1; }
+  .pcard .v.plus { color: var(--leaf); } .pcard .v.minus { color: var(--accent); }
+  .pcard small { color: var(--muted); font-size: 12px; }
+  .pcard:hover:not(:disabled) { transform: translateY(-3px); }
+  .pcard[aria-pressed="true"] { box-shadow: var(--shadow), inset 0 0 0 3px var(--accent); transform: translateY(-5px); }
+  .pcard:disabled { cursor: default; opacity: .5; }
+  .pcard.wait:disabled { opacity: .85; }
+
+  .prompt { margin-top: 12px; border-radius: 12px; padding: 12px; background: var(--bg); display: grid; gap: 10px; min-height: 64px; }
+  .prompt .q { font-family: var(--display); font-size: 18px; }
+  .prompt .expr { font-family: var(--display); font-size: 40px; line-height: 1.1; text-align: center; font-variant-numeric: tabular-nums; }
+  .prompt .row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .prompt .row .btn { min-width: 76px; }
+  .ans { font-size: 26px; padding: 10px 20px; }
+  .ansin { font: inherit; font-family: var(--display); font-size: 26px; width: 110px; text-align: center; border-radius: 12px; border: 0;
+    padding: 6px 8px; background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 2px var(--line); }
+  .good { color: var(--leaf); } .bad { color: var(--accent); }
+  .tbtn { display: inline-flex; align-items: center; gap: 6px; }
+  .tbtn.need { box-shadow: inset 0 0 0 3px var(--leaf), var(--shadow); }
+  .hint { color: var(--muted); font-size: 14px; margin: 0; }
+
+  .fridge { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+  .fridge div { display: grid; justify-items: center; font-size: 13px; border-radius: 10px; padding: 4px 0; background: var(--bg); }
+  .fridge div.zero { opacity: .35; }
+  .event { display: grid; gap: 4px; }
+  .event .big { font-family: var(--display); font-size: 20px; line-height: 1.3; }
+  .chefc { border-radius: 12px; padding: 10px 12px; background: var(--bg); box-shadow: inset 0 0 0 2px var(--sun); display: flex; gap: 10px; align-items: center; }
+  .chefc b { font-family: var(--display); font-weight: 400; font-size: 18px; display: block; }
+
+  @media (max-width: 520px) {
+    .table { padding: 10px; gap: 12px; }
+    .boardp { padding: 5px; }
+    .board { gap: 1.5px; }
+    .main, .side { gap: 12px; }
+    .prompt .expr { font-size: 34px; }
+  }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="grow">
+    <h1>셈셈 피자가게</h1>
+    <div class="sub">덧셈·뺄셈으로 토핑을 모아 피자 3판! · 2~4인 · 만 6세 이상</div>
+  </div>
+  <button class="btn ghost small" id="restart" type="button" hidden>처음으로</button>
+</header>
+
+<main class="wrap" id="app"></main>
+
+<script>
+const HB = {
+  shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  },
+  pick: (a) => a[Math.floor(Math.random() * a.length)],
+  sleep: (ms) => new Promise((r) => setTimeout(r, HB.fast ? Math.min(ms, 40) : ms)),
+  fast: false, // 자동 테스트용: true면 봇 대기 시간을 줄입니다.
+  $: (sel, root = document) => root.querySelector(sel),
+  el(tag, attrs = {}, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === "class") n.className = v;
+      else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+      else if (v !== false && v != null) n.setAttribute(k, v === true ? "" : v);
+    }
+    for (const k of kids.flat()) if (k != null && k !== false) n.append(k.nodeType ? k : String(k));
+    return n;
+  },
+  toast(msg, ms = 1600) {
+    let t = document.querySelector(".toast");
+    if (!t) { t = HB.el("div", { class: "toast", role: "status" }); document.body.append(t); }
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(HB._tt); HB._tt = setTimeout(() => (t.hidden = true), ms);
+  },
+  log(box, msg) {
+    box.prepend(HB.el("p", {}, msg));
+    while (box.children.length > 40) box.lastChild.remove();
+  },
+  // 한 그룹 안에서 하나만 눌린 상태가 되는 선택 버튼
+  choice(container, items, value, onPick) {
+    container.replaceChildren(...items.map((it) => HB.el("button", {
+      type: "button", "aria-pressed": String(it.value === value),
+      onclick: (e) => { [...container.children].forEach((b) => b.setAttribute("aria-pressed", "false"));
+        e.currentTarget.setAttribute("aria-pressed", "true"); onPick(it.value); },
+    }, HB.el("b", {}, it.label), it.hint ? HB.el("small", {}, it.hint) : null)));
+  },
+  stars: (n) => "★".repeat(n),
+  BOT_NAMES: ["바오", "밥이", "행복이", "콩콩"],
+};
+</script>
+<script>
+if (location.hash === "#fast") HB.fast = true;
+
+// ===== LOGIC START =====
+// 순수 게임 로직: DOM·HB를 쓰지 않습니다. (서버 이식용)
+// 결정이 필요한 곳은 io.ask(pi, type, data), 알림은 io.event(ev)로 넘깁니다. 둘 다 값 또는 Promise를 돌려줘도 됩니다.
+const TOPS = ["치즈", "올리브", "파인애플", "버섯", "피망", "페퍼로니"]; // 끝자리 1~6
+const ORDERS = [
+  ["하와이 소풍 피자", [0, 1, 2]], ["숲속 모험 피자", [3, 4, 5]], ["늦잠꾸러기 피자", [0, 3, 5]],
+  ["무지개 정원 피자", [1, 2, 4]], ["불꽃 소방관 피자", [0, 4, 5]], ["달빛 캠핑 피자", [1, 2, 3]],
+  ["동그라미 왕국 피자", [0, 1, 5]], ["여름 방학 피자", [2, 3, 4]], ["해님 미소 피자", [0, 2, 4]],
+  ["비밀 기지 피자", [1, 3, 5]], ["초록 공룡 피자", [0, 3, 4]], ["바닷가 파티 피자", [1, 2, 5]],
+].map(([name, need], id) => ({ id, name, need }));
+// 셈 카드 54장: ±1~±5 각 3장(30장) + ±10·±15·±20·±25·±35·±45 각 2장(24장)
+const CARD_VALUES = (() => {
+  const a = [];
+  for (let v = 1; v <= 5; v++) for (let k = 0; k < 3; k++) a.push(v, -v);
+  for (const v of [10, 15, 20, 25, 35, 45]) for (let k = 0; k < 2; k++) a.push(v, -v);
+  return a;
+})();
+const CHEF = {
+  gift: { title: "토핑 선물", text: "원하는 토핑 1개를 받아요.", n: 3 },
+  raid: { title: "냉장고 털기", text: "냉장고에서 내 주문에 필요한 토핑을 2개까지 가져와요.", n: 2 },
+  extra: { title: "한 장 더", text: "카드를 다시 채운 뒤 1장을 더 내요.", n: 2 },
+  neworder: { title: "새 주문서", text: "원하면 주문서를 새로 뽑아요. 맞는 토핑은 그대로, 남는 토핑은 냉장고로 가요.", n: 2 },
+  step: { title: "한 칸 이동", text: "한 칸 앞이나 뒤로 움직이고 그 칸의 효과를 받아요. (주방장 칸이면 쉬어요)", n: 2 },
+  dice: { title: "주사위 배달", text: "주사위를 굴려 나온 수의 토핑이 배달돼요. (1 치즈 … 6 페퍼로니)", n: 2 },
+  borrow: { title: "토핑 빌리기", text: "다른 사람 주문서에서 내게 필요한 토핑 1개를 가져와요.", n: 2 },
+  cat: { title: "고양이 장난", text: "앗! 고양이가 내 토핑 1개를 냉장고에 넣었어요.", n: 1 },
+};
+const WIN_PIZZAS = 3, HAND_SIZE = 3, MAX_EXTRA = 2;
+
+function shuffleR(a, rng) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function hasBatchim(w) { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 !== 0; }
+const eun = (w) => w + (hasBatchim(w) ? "은" : "는");
+const eul = (w) => w + (hasBatchim(w) ? "을" : "를");
+const sgn = (c) => (c > 0 ? "+" : "−");
+const exprText = (from, c) => `${from} ${sgn(c)} ${Math.abs(c)}`;
+
+function squareKind(n) {
+  const d = n % 10;
+  if (d >= 1 && d <= 6) return { kind: "topping", t: d - 1 };
+  if (d === 7) return { kind: "dice" };
+  if (d === 8 || d === 9) return { kind: "chef" };
+  return { kind: "fridge" };
+}
+
+function drawFrom(G, pile, used, rng) {
+  if (!G[pile].length) { G[pile] = shuffleR(G[used], rng); G[used] = []; }
+  return G[pile].pop();
+}
+const drawCard = (G, rng) => drawFrom(G, "deck", "discard", rng);
+const drawOrder = (G, rng) => ORDERS[drawFrom(G, "orders", "orderDiscard", rng)];
+const drawChef = (G, rng) => drawFrom(G, "chef", "chefDiscard", rng);
+
+function newGame(names, rng = Math.random) {
+  const chef = [];
+  for (const [k, c] of Object.entries(CHEF)) for (let i = 0; i < c.n; i++) chef.push(k);
+  const G = {
+    players: names.map((name) => ({ name, pos: 1, hand: [], order: null, filled: [false, false, false], pizzas: [], right: 0, wrong: 0 })),
+    deck: shuffleR([...CARD_VALUES], rng), discard: [],
+    orders: shuffleR(ORDERS.map((o) => o.id), rng), orderDiscard: [],
+    chef: shuffleR(chef, rng), chefDiscard: [],
+    fridge: [0, 0, 0, 0, 0, 0], turn: 0, turns: 0, winner: null,
+  };
+  for (const P of G.players) {
+    refill(G, P, rng);
+    // 1번 칸에서 시작하므로 첫 손패에 + 카드가 하나는 있도록 바꿔 줍니다.
+    if (!P.hand.some((c) => c > 0)) {
+      const i = G.deck.findIndex((c) => c > 0);
+      if (i >= 0) { const plus = G.deck.splice(i, 1)[0]; G.deck.unshift(P.hand.pop()); P.hand.push(plus); }
+    }
+    P.order = drawOrder(G, rng);
+  }
+  return G;
+}
+
+function refill(G, P, rng) { while (P.hand.length < HAND_SIZE) P.hand.push(drawCard(G, rng)); }
+function needs(P) { return P.order.need.filter((t, i) => !P.filled[i]); }
+function haves(P) { return P.order.need.filter((t, i) => P.filled[i]); }
+function legalCards(G, pi) {
+  const P = G.players[pi];
+  return P.hand.map((c, i) => i).filter((i) => P.pos + P.hand[i] >= 1 && P.pos + P.hand[i] <= 100);
+}
+function applyCard(G, pi, idx) {
+  const P = G.players[pi];
+  const c = P.hand[idx], from = P.pos, to = from + c;
+  if (c == null || to < 1 || to > 100) throw new Error("illegal card");
+  P.hand.splice(idx, 1);
+  G.discard.push(c);
+  P.pos = to;
+  return { from, card: c, to };
+}
+function answerChoices(from, c, rng = Math.random) {
+  const to = from + c;
+  const pool = shuffleR([to + 10, to - 10, to + 1, to - 1, from - c, to + 2, to - 2]
+    .filter((x, i, a) => x >= 1 && x <= 100 && x !== to && a.indexOf(x) === i), rng);
+  return shuffleR([to, ...pool.slice(0, 2)], rng);
+}
+
+const emit = (io, ev) => (io.event ? io.event(ev) : undefined);
+
+async function gainTopping(G, pi, t, io, rng) {
+  if (G.winner != null) return;
+  const P = G.players[pi];
+  const slot = P.order.need.findIndex((x, i) => x === t && !P.filled[i]);
+  if (slot < 0) {
+    G.fridge[t]++;
+    await emit(io, { type: "tofridge", pi, t, text: `${P.name}: ${eun(TOPS[t])} 주문에 없어서 냉장고로` });
+    return;
+  }
+  P.filled[slot] = true;
+  await emit(io, { type: "gain", pi, t, text: `${P.name}: ${TOPS[t]} 얻음!` });
+  if (P.filled.every(Boolean)) await completePizza(G, pi, io, rng);
+}
+
+async function completePizza(G, pi, io, rng) {
+  const P = G.players[pi];
+  const done = P.order;
+  P.pizzas.push(done.id);
+  G.orderDiscard.push(done.id);
+  if (P.pizzas.length >= WIN_PIZZAS) {
+    G.winner = pi;
+    await emit(io, { type: "win", pi, text: `${P.name}: ${done.name} 완성! 피자 ${WIN_PIZZAS}판으로 승리!` });
+    return;
+  }
+  P.order = drawOrder(G, rng);
+  P.filled = [false, false, false];
+  await emit(io, { type: "pizza", pi, order: done.id, text: `${P.name}: ${done.name} 완성! (${P.pizzas.length}판) 새 주문서는 ${P.order.name}` });
+}
+
+// 칸 효과. 돌려주는 값: { extra: true } 이면 카드를 1장 더 냅니다.
+async function resolveSquare(G, pi, io, rng = Math.random, opt = {}) {
+  const P = G.players[pi];
+  const sq = squareKind(P.pos);
+  if (sq.kind === "topping") { await gainTopping(G, pi, sq.t, io, rng); return {}; }
+  if (sq.kind === "dice") {
+    const guess = await io.ask(pi, "parity", {});
+    const die = 1 + Math.floor(rng() * 6);
+    const ok = (die % 2 === 1) === (guess === "odd");
+    await emit(io, { type: "dice", pi, die, guess, ok, text: `${P.name}: ${guess === "odd" ? "홀" : "짝"}! 주사위는 ${die} → ${ok ? "맞혔어요" : "아쉬워요"}` });
+    if (ok) {
+      const t = await io.ask(pi, "topping", { options: [0, 1, 2, 3, 4, 5], why: "dice" });
+      await gainTopping(G, pi, t, io, rng);
+    }
+    return {};
+  }
+  if (sq.kind === "fridge") {
+    const total = G.fridge.reduce((a, b) => a + b, 0);
+    if (!total) {
+      await emit(io, { type: "note", pi, text: `${P.name}: 냉장고가 텅 비어서 원하는 토핑 1개!` });
+      const t = await io.ask(pi, "topping", { options: [0, 1, 2, 3, 4, 5], why: "emptyfridge" });
+      await gainTopping(G, pi, t, io, rng);
+      return {};
+    }
+    const options = [...new Set(needs(P))].filter((t) => G.fridge[t] > 0);
+    if (!options.length) { await emit(io, { type: "note", pi, text: `${P.name}: 냉장고에 필요한 토핑이 없어요` }); return {}; }
+    const t = await io.ask(pi, "fridge", { options });
+    G.fridge[t]--;
+    await emit(io, { type: "fromfridge", pi, t, text: `${P.name}: 냉장고에서 ${TOPS[t]} 꺼내기` });
+    await gainTopping(G, pi, t, io, rng);
+    return {};
+  }
+  // 주방장 칸 (끝자리 8·9)
+  if (opt.noChef) { await emit(io, { type: "note", pi, text: `${P.name}: 주방장 칸이지만 이번엔 쉬어요` }); return {}; }
+  const key = drawChef(G, rng);
+  G.chefDiscard.push(key);
+  await emit(io, { type: "chef", pi, key, text: `${P.name}: 주방장 카드 「${CHEF[key].title}」` });
+  await io.ask(pi, "ok", { key });
+  return applyChef(G, pi, key, io, rng);
+}
+
+async function applyChef(G, pi, key, io, rng) {
+  const P = G.players[pi];
+  if (key === "gift") {
+    const t = await io.ask(pi, "topping", { options: [0, 1, 2, 3, 4, 5], why: "gift" });
+    await gainTopping(G, pi, t, io, rng);
+  } else if (key === "raid") {
+    let took = 0;
+    for (let k = 0; k < 2 && G.winner == null; k++) {
+      const t = needs(P).find((x) => G.fridge[x] > 0);
+      if (t == null) break;
+      G.fridge[t]--; took++;
+      await emit(io, { type: "fromfridge", pi, t, text: `${P.name}: 냉장고에서 ${TOPS[t]} 꺼내기` });
+      await gainTopping(G, pi, t, io, rng);
+    }
+    if (!took) await emit(io, { type: "note", pi, text: `${P.name}: 냉장고에 가져올 토핑이 없어요` });
+  } else if (key === "extra") {
+    return { extra: true };
+  } else if (key === "neworder") {
+    if (await io.ask(pi, "swapOrder", {})) {
+      const kept = haves(P);
+      G.orderDiscard.push(P.order.id);
+      P.order = drawOrder(G, rng);
+      P.filled = [false, false, false];
+      for (const t of kept) {
+        const s = P.order.need.findIndex((x, i) => x === t && !P.filled[i]);
+        if (s >= 0) P.filled[s] = true; else G.fridge[t]++;
+      }
+      await emit(io, { type: "order", pi, text: `${P.name}: 새 주문서 ${P.order.name}` });
+    } else await emit(io, { type: "note", pi, text: `${P.name}: 주문서는 그대로!` });
+  } else if (key === "step") {
+    const options = [1, -1].filter((d) => P.pos + d >= 1 && P.pos + d <= 100);
+    const d = await io.ask(pi, "step", { options });
+    const from = P.pos;
+    P.pos += d;
+    await emit(io, { type: "move", pi, from, to: P.pos, text: `${P.name}: 한 칸 ${d > 0 ? "앞" : "뒤"}으로 → ${P.pos}번 칸` });
+    return resolveSquare(G, pi, io, rng, { noChef: true });
+  } else if (key === "dice") {
+    const die = 1 + Math.floor(rng() * 6);
+    await emit(io, { type: "dice", pi, die, text: `${P.name}: 주사위 ${die} → ${TOPS[die - 1]} 배달!` });
+    await gainTopping(G, pi, die - 1, io, rng);
+  } else if (key === "borrow") {
+    const want = needs(P);
+    const cands = [];
+    G.players.forEach((Q, j) => {
+      if (j === pi) return;
+      Q.order.need.forEach((t, s) => { if (Q.filled[s] && want.includes(t)) cands.push({ j, s, t }); });
+    });
+    if (!cands.length) { await emit(io, { type: "note", pi, text: `${P.name}: 빌릴 수 있는 토핑이 없어요` }); return {}; }
+    // 앞서가는 사람(피자·토핑이 많은 사람)에게서 먼저 빌립니다.
+    const score = (j) => G.players[j].pizzas.length * 10 + haves(G.players[j]).length;
+    cands.sort((a, b) => score(b.j) - score(a.j));
+    const c = cands[0], Q = G.players[c.j];
+    Q.filled[c.s] = false;
+    await emit(io, { type: "borrow", pi, from: c.j, t: c.t, text: `${P.name}: ${Q.name}에게서 ${TOPS[c.t]} 빌리기` });
+    await gainTopping(G, pi, c.t, io, rng);
+  } else if (key === "cat") {
+    const options = haves(P);
+    if (!options.length) { await emit(io, { type: "note", pi, text: `${P.name}: 다행히 고양이가 가져갈 토핑이 없어요` }); return {}; }
+    const t = await io.ask(pi, "cat", { options });
+    const s = P.order.need.findIndex((x, i) => x === t && P.filled[i]);
+    P.filled[s] = false;
+    G.fridge[t]++;
+    await emit(io, { type: "cat", pi, t, text: `${P.name}: 고양이가 ${eul(TOPS[t])} 냉장고에 넣었어요` });
+  }
+  return {};
+}
+
+// 봇의 카드 고르기: 필요한 토핑 칸 > 냉장고(쓸모 있을 때)·7·8·9 > 나머지, 동점은 무작위
+function squareScore(G, pi, n) {
+  const P = G.players[pi], sq = squareKind(n), need = needs(P);
+  if (sq.kind === "topping") return need.includes(sq.t) ? 3 : 0.2;
+  if (sq.kind === "fridge") {
+    const total = G.fridge.reduce((a, b) => a + b, 0);
+    return !total || need.some((t) => G.fridge[t] > 0) ? 2.5 : 0.3;
+  }
+  if (sq.kind === "dice") return 1.6;
+  return 1.4;
+}
+function botChoose(G, pi, rng = Math.random) {
+  const P = G.players[pi];
+  let best = -1, bs = -Infinity;
+  for (const i of legalCards(G, pi)) {
+    const s = squareScore(G, pi, P.pos + P.hand[i]) + rng() * 0.3;
+    if (s > bs) { bs = s; best = i; }
+  }
+  return best;
+}
+function botDecide(G, pi, type, data, rng = Math.random) {
+  const P = G.players[pi];
+  const pickR = (a) => a[Math.floor(rng() * a.length)];
+  switch (type) {
+    case "card": return botChoose(G, pi, rng);
+    case "answer": return data.to;
+    case "parity": return rng() < 0.5 ? "odd" : "even";
+    case "topping": case "fridge": {
+      const useful = data.options.filter((t) => needs(P).includes(t));
+      return pickR(useful.length ? useful : data.options);
+    }
+    case "swapOrder": return haves(P).length === 0 && rng() < 0.5;
+    case "step": {
+      let best = data.options[0], bs = -1;
+      for (const d of data.options) {
+        const k = squareKind(P.pos + d).kind, s = k === "chef" ? 0 : squareScore(G, pi, P.pos + d);
+        if (s > bs) { bs = s; best = d; }
+      }
+      return best;
+    }
+    case "cat": return pickR(data.options);
+    case "discard": return Math.floor(rng() * data.hand.length);
+    default: return true;
+  }
+}
+
+// 한 사람의 차례 전체
+async function playTurn(G, io, rng = Math.random) {
+  const pi = G.turn, P = G.players[pi];
+  await emit(io, { type: "turn", pi });
+  let extras = 0, again = true;
+  while (again && G.winner == null) {
+    again = false;
+    const legal = legalCards(G, pi);
+    if (!legal.length) {
+      let idx = await io.ask(pi, "discard", { hand: [...P.hand] });
+      if (!(idx >= 0 && idx < P.hand.length)) idx = 0;
+      const c = P.hand.splice(idx, 1)[0];
+      G.discard.push(c);
+      refill(G, P, rng);
+      await emit(io, { type: "stuck", pi, text: `${P.name}: 낼 수 있는 카드가 없어서 ${sgn(c)}${Math.abs(c)} 카드를 버리고 새로 뽑았어요` });
+      break;
+    }
+    let idx = await io.ask(pi, "card", { legal });
+    if (!legal.includes(idx)) idx = legal[0];
+    const from = P.pos, c = P.hand[idx], to = from + c;
+    const ans = await io.ask(pi, "answer", { from, card: c, to, choices: answerChoices(from, c, rng) });
+    const ok = Number(ans) === to;
+    if (ok) P.right++; else P.wrong++;
+    await emit(io, { type: "answer", pi, from, card: c, to, ans, ok,
+      text: ok ? `${P.name}: ${exprText(from, c)} = ${to}` : `${P.name}: ${exprText(from, c)} = ${ans}? 정답은 ${to}` });
+    applyCard(G, pi, idx);
+    await emit(io, { type: "move", pi, from, to, text: `${P.name}: ${to}번 칸 도착` });
+    const r = await resolveSquare(G, pi, io, rng);
+    refill(G, P, rng);
+    if (r.extra && extras < MAX_EXTRA && G.winner == null) {
+      extras++; again = true;
+      await emit(io, { type: "extra", pi, text: `${P.name}: 한 장 더!` });
+    }
+  }
+  G.turns++;
+  if (G.winner == null) G.turn = (G.turn + 1) % G.players.length;
+}
+// ===== LOGIC END =====
+
+// ───────────────────────── 화면
+const app = document.getElementById("app");
+const opts = { bots: 2, mode: "pick" };
+const COLORS = ["var(--accent)", "var(--sky)", "var(--leaf)", "var(--sun)"];
+const TINT = ["var(--sky)", "var(--sun)", "var(--ink)", "var(--sun)", "var(--muted)", "var(--leaf)", "var(--accent)", "var(--sky)", "var(--muted)", "var(--muted)"];
+const ABORT = { abort: true };
+let G = null, gameId = 0;
+const UI = { prompt: null, sel: null, anim: null, land: null, last: null };
+const put = (node, ...kids) => node.replaceChildren(...kids.flat(Infinity).filter((k) => k != null && k !== false));
+
+const SVG = {
+  t0: '<path d="M3 18 L19 5.5 L21 18 Z" style="fill:var(--sun);stroke:var(--ink);stroke-width:1.2;stroke-linejoin:round"/><circle cx="15" cy="14.5" r="1.8" style="fill:var(--surface)"/><circle cx="18" cy="10.5" r="1.1" style="fill:var(--surface)"/>',
+  t1: '<ellipse cx="12" cy="12" rx="7.5" ry="6" style="fill:none;stroke:var(--ink);stroke-width:4"/>',
+  t2: '<circle cx="12" cy="12" r="7.5" style="fill:none;stroke:var(--sun);stroke-width:5"/><path d="M12 4.5v3M12 16.5v3M4.5 12h3M16.5 12h3" style="stroke:var(--ink);stroke-width:1;opacity:.5"/>',
+  t3: '<path d="M3 13a9 7.5 0 0 1 18 0z" style="fill:var(--muted)"/><rect x="9" y="13" width="6" height="7.5" rx="2" style="fill:var(--surface);stroke:var(--muted);stroke-width:1.4"/>',
+  t4: '<path d="M12 7.5c-3-2-8-1-8 5 0 5 3 7.5 5 7.5 1 0 2-.6 3-.6s2 .6 3 .6c2 0 5-2.5 5-7.5 0-6-5-7-8-5z" style="fill:var(--leaf)"/><path d="M12 7.5V3.5" style="stroke:var(--leaf);stroke-width:2.2;stroke-linecap:round"/>',
+  t5: '<circle cx="12" cy="12" r="8.5" style="fill:var(--accent)"/><circle cx="9" cy="9.5" r="1.5" style="fill:var(--surface);opacity:.55"/><circle cx="15" cy="11" r="1.2" style="fill:var(--surface);opacity:.55"/><circle cx="11" cy="15.5" r="1.3" style="fill:var(--surface);opacity:.55"/>',
+  dice: '<rect x="3.5" y="3.5" width="17" height="17" rx="4" style="fill:var(--surface);stroke:var(--sky);stroke-width:2"/><circle cx="8.5" cy="8.5" r="1.7" style="fill:var(--sky)"/><circle cx="12" cy="12" r="1.7" style="fill:var(--sky)"/><circle cx="15.5" cy="15.5" r="1.7" style="fill:var(--sky)"/>',
+  chef: '<path d="M7 14.5c-3 0-4.2-3-3-5s4-2 4-2c0-3 2.5-4.5 4-4.5s4 1.5 4 4.5c0 0 2.8 0 4 2s0 5-3 5z" style="fill:var(--surface);stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round"/><rect x="7" y="14.5" width="10" height="5.5" rx="1.2" style="fill:var(--surface);stroke:var(--ink);stroke-width:1.5"/>',
+  fridge: '<rect x="6" y="2.5" width="12" height="19" rx="2.5" style="fill:var(--surface);stroke:var(--sky);stroke-width:1.8"/><path d="M6 9.5h12M9 5.5v2M9 12v3" style="stroke:var(--sky);stroke-width:1.8;stroke-linecap:round"/>',
+};
+function icon(key, size = 22, cls = "") {
+  const s = HB.el("span", { class: "ic " + cls, "aria-hidden": "true" });
+  s.innerHTML = `<svg viewBox="0 0 24 24" width="${size}" height="${size}">${SVG[key]}</svg>`;
+  return s;
+}
+const digitIcon = (d, size) => icon(d >= 1 && d <= 6 ? "t" + (d - 1) : d === 7 ? "dice" : d === 0 ? "fridge" : "chef", size);
+const topIcon = (t, size, cls) => icon("t" + t, size, cls);
+
+// ───────────────────────── 설정 화면
+function renderSetup() {
+  gameId++; G = null; UI.prompt = null;
+  document.getElementById("restart").hidden = true;
+  const botBox = HB.el("div", { class: "choice" });
+  const modeBox = HB.el("div", { class: "choice" });
+  HB.choice(botBox, [1, 2, 3].map((n) => ({ value: n, label: `${n + 1}인`, hint: `컴퓨터 ${n}명` })), opts.bots, (v) => (opts.bots = v));
+  HB.choice(modeBox, [{ value: "pick", label: "답 고르기", hint: "보기 3개 중에서 골라요" }, { value: "type", label: "답 쓰기", hint: "숫자를 직접 써요 (도전!)" }], opts.mode, (v) => (opts.mode = v));
+  put(app, HB.el("section", { class: "setup" },
+    HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "인원"), botBox),
+    HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "계산 답하기"), modeBox),
+    rulesBox(),
+    HB.el("button", { class: "btn", type: "button", id: "start", onclick: start }, "가게 문 열기")));
+}
+
+function rulesBox() {
+  const chefList = Object.values(CHEF).map((c) => HB.el("li", {}, HB.el("b", {}, c.title), ` (${c.n}장) — ${c.text}`));
+  return HB.el("details", { class: "rules" }, HB.el("summary", {}, "게임 방법"),
+    HB.el("ol", {},
+      HB.el("li", {}, "1부터 100까지 숫자판 위에서 각자 말 하나를 움직여요. 손에는 더하기·빼기 카드 3장이 있어요."),
+      HB.el("li", {}, "내 차례에 카드 1장을 내고, 지금 칸 숫자에 카드 수를 더하거나 빼서 나온 칸으로 말을 옮겨요. 그다음 카드를 다시 3장으로 채워요."),
+      HB.el("li", {}, "도착한 칸 숫자의 끝자리를 봐요: 1 치즈, 2 올리브, 3 파인애플, 4 버섯, 5 피망, 6 페퍼로니 → 그 토핑을 받아요."),
+      HB.el("li", {}, "끝자리 7 → 주사위가 홀수일지 짝수일지 맞혀요. 맞히면 원하는 토핑 1개!"),
+      HB.el("li", {}, "끝자리 8·9 → 주방장 카드를 뽑아 바로 따라 해요. 끝자리 0 → 냉장고에 있는 토핑 1개를 가져와요."),
+      HB.el("li", {}, "피자 주문서(12장)에는 토핑 3개가 적혀 있어요. 3개를 다 모으면 피자 1판 완성, 새 주문서를 받아요. 피자 3판을 먼저 만든 사람이 바로 승리!")),
+    HB.el("p", { class: "note" }, "온라인판 보충 규칙"),
+    HB.el("ul", { class: "note" },
+      HB.el("li", {}, "모든 말은 1번 칸에서 출발해요. 차례마다 계산 문제를 풀고 나서 말이 움직여요. 틀려도 정답을 보여 주고 그대로 움직여요."),
+      HB.el("li", {}, "셈 카드 54장: +1~+5, −1~−5 각 3장, ±10·±15·±20·±25·±35·±45 각 2장. 더미가 떨어지면 낸 카드를 섞어 다시 써요."),
+      HB.el("li", {}, "1보다 작거나 100보다 큰 칸으로 가는 카드는 낼 수 없어요. 낼 카드가 하나도 없으면 1장을 버리고 새로 뽑은 뒤 차례가 끝나요."),
+      HB.el("li", {}, "토핑은 주문서 칸에만 올려요. 주문서에 없거나 이미 채운 토핑은 모두가 쓰는 냉장고로 가요."),
+      HB.el("li", {}, "끝자리 0에서 냉장고가 비어 있으면 원하는 토핑 1개를 받아요. 냉장고에 내게 필요한 토핑이 없으면 그냥 지나가요."),
+      HB.el("li", {}, "주사위 홀짝을 틀리면 아무 일도 없어요. 「한 장 더」는 한 차례에 2번까지만 돼요."),
+      HB.el("li", {}, "주방장 카드 16장:", HB.el("ul", {}, chefList))));
+}
+
+// ───────────────────────── 게임 진행
+function start() {
+  const myId = ++gameId;
+  const names = ["나", ...HB.shuffle([...HB.BOT_NAMES]).slice(0, opts.bots)];
+  G = newGame(names);
+  G.players.forEach((P, i) => { P.bot = i > 0; P.say = ""; });
+  Object.assign(UI, { prompt: null, sel: null, anim: null, land: null, last: null });
+  document.getElementById("restart").hidden = false;
+  buildTable();
+  HB.log(UI.logBox, "가게 문을 열었어요! 내 차례부터 시작해요.");
+  const io = {
+    ask: (pi, type, data) => { if (myId !== gameId) throw ABORT; return G.players[pi].bot ? botThink(pi, type, data, myId) : humanAsk(type, data); },
+    event: (ev) => { if (myId !== gameId) throw ABORT; return showEvent(ev, myId); },
+  };
+  loop(G, io, myId);
+}
+
+async function loop(game, io, myId) {
+  try {
+    while (game.winner == null && game.turns < 3000) await playTurn(game, io);
+    if (myId === gameId) finish();
+  } catch (e) { if (e !== ABORT) throw e; }
+}
+
+async function botThink(pi, type, data, myId) {
+  await HB.sleep(type === "card" ? 700 : type === "answer" ? 300 : 550);
+  if (myId !== gameId) throw ABORT;
+  const v = botDecide(G, pi, type, data);
+  if (type === "parity") G.players[pi].say = v === "odd" ? "홀!" : "짝!";
+  return v;
+}
+
+function humanAsk(type, data) {
+  return new Promise((res) => {
+    UI.prompt = { type, data, res: (v) => { UI.prompt = null; UI.sel = null; res(v); } };
+    render();
+  });
+}
+
+const DUR = { turn: 350, answer: 700, gain: 650, tofridge: 650, pizza: 1300, win: 900, dice: 1000, chef: 900, note: 800, fromfridge: 600, stuck: 1100, extra: 600, order: 900, borrow: 900, cat: 900 };
+async function showEvent(ev, myId) {
+  const P = G.players[ev.pi];
+  if (ev.type === "turn") { G.players.forEach((q) => (q.say = "")); render(); await HB.sleep(P.bot ? DUR.turn : 0); return; }
+  if (ev.text) HB.log(UI.logBox, ev.text);
+  UI.last = ev;
+  if (ev.type === "answer") P.say = `${exprText(ev.from, ev.card)} = ${ev.to}`;
+  if (ev.type === "move") { await animateMove(ev, myId); return; }
+  render();
+  if (!P.bot && ev.type === "pizza") HB.toast("피자 완성! 🍕");
+  if (!P.bot && ev.type === "gain") HB.toast(`${TOPS[ev.t]} 얻음!`, 1000);
+  if (ev.type === "answer" && !P.bot) return; // 사람은 답 화면에서 이미 확인했어요
+  await HB.sleep(DUR[ev.type] ?? 600);
+}
+
+function hundredPath(from, to) {
+  const path = [], s = Math.sign(to - from);
+  let cur = from;
+  while (Math.abs(to - cur) >= 10) { cur += 10 * s; path.push(cur); }
+  while (cur !== to) { cur += s; path.push(cur); }
+  return path;
+}
+async function animateMove(ev, myId) {
+  for (const n of hundredPath(ev.from, ev.to)) {
+    if (myId !== gameId) throw ABORT;
+    UI.anim = { pi: ev.pi, pos: n };
+    renderBoard();
+    await HB.sleep(Math.abs(n - ev.from) % 10 === 0 && Math.abs(ev.to - ev.from) >= 10 ? 220 : 130);
+  }
+  UI.anim = null; UI.land = ev.to;
+  render();
+  await HB.sleep(450);
+  UI.land = null;
+}
+
+// ───────────────────────── 화면 그리기
+function buildTable() {
+  UI.seatsBox = HB.el("div", { class: "seats" });
+  UI.board = HB.el("div", { class: "board", role: "grid", "aria-label": "1부터 100까지 숫자판" });
+  UI.meBox = HB.el("section", { class: "panel" });
+  UI.fridgeBox = HB.el("div", { class: "panel" });
+  UI.eventBox = HB.el("div", { class: "panel event", "aria-live": "polite" });
+  UI.logBox = HB.el("div", { class: "log" });
+  const legend = HB.el("div", { class: "legend" },
+    ...[1, 2, 3, 4, 5, 6].map((d) => HB.el("span", {}, `${d}`, digitIcon(d, 14), TOPS[d - 1])),
+    HB.el("span", {}, "7", digitIcon(7, 14), "홀짝"), HB.el("span", {}, "8·9", digitIcon(8, 14), "주방장"), HB.el("span", {}, "0", digitIcon(0, 14), "냉장고"));
+  put(app, HB.el("div", { class: "table" },
+    UI.seatsBox,
+    HB.el("div", { class: "main" },
+      HB.el("div", { class: "panel boardp" }, UI.board, legend),
+      HB.el("div", { class: "side" }, UI.meBox, UI.eventBox, UI.fridgeBox,
+        HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "진행 기록"), UI.logBox)))), rulesBox());
+}
+
+function render() {
+  if (!G || !UI.board) return;
+  renderSeats(); renderBoard(); renderMe(); renderFridge(); renderEvent();
+}
+
+function slotIcons(P, size) {
+  return P.order.need.map((t, i) => topIcon(t, size, P.filled[i] ? "" : "off"));
+}
+
+function renderSeats() {
+  put(UI.seatsBox, G.players.slice(1).map((P, j) => {
+    const i = j + 1;
+    return HB.el("div", { class: "panel seat" + (G.turn === i ? " active" : "") },
+      HB.el("div", { class: "who" }, HB.el("b", {}, HB.el("i", { class: "dot", style: `background:${COLORS[i]}` }), P.name),
+        G.turn === i ? HB.el("span", { class: "chip turn" }, "차례") : null),
+      HB.el("div", { class: "mini num" }, `🍕 ${P.pizzas.length}/${WIN_PIZZAS} · ${P.pos}번 칸`),
+      HB.el("div", { class: "mini" }, P.order.name),
+      HB.el("div", { class: "mini", "aria-label": `모은 토핑: ${haves(P).map((t) => TOPS[t]).join(", ") || "없음"}` }, slotIcons(P, 20)),
+      HB.el("div", { class: "bubble" }, P.say || ""));
+  }));
+}
+
+function renderBoard() {
+  const me = G.players[0];
+  const targets = new Map();
+  const legal = legalCards(G, 0);
+  me.hand.forEach((c, i) => { if (legal.includes(i)) targets.set(me.pos + c, i); });
+  const showT = !UI.anim;
+  const selTo = UI.sel != null ? me.pos + me.hand[UI.sel] : null;
+  const cells = [];
+  for (let n = 1; n <= 100; n++) {
+    const d = n % 10;
+    const pawns = G.players.map((P, i) => ({ P, i, pos: UI.anim && UI.anim.pi === i ? UI.anim.pos : P.pos })).filter((x) => x.pos === n);
+    let cls = "cell";
+    if (showT && n === selTo) cls += " sel"; else if (showT && targets.has(n)) cls += " tgt";
+    if (UI.land === n) cls += " land";
+    cells.push(HB.el("div", { class: cls, style: `--tint:${TINT[d]}`, role: "gridcell",
+      "aria-label": `${n}번 칸${pawns.length ? ", " + pawns.map((x) => x.P.name).join(", ") : ""}` },
+      HB.el("span", { class: "n" }, n), digitIcon(d, 16),
+      pawns.map((x) => HB.el("i", { class: `pawn p${x.i}` + (x.i === 0 ? " me" : ""), style: `background:${COLORS[x.i]}` }))));
+  }
+  put(UI.board, cells);
+}
+
+function renderMe() {
+  const me = G.players[0], pr = UI.prompt;
+  const legal = legalCards(G, 0);
+  const choosing = pr && (pr.type === "card" || pr.type === "discard");
+  put(UI.meBox,
+    HB.el("div", { class: "me-head" },
+      HB.el("div", {}, HB.el("i", { class: "dot", style: `background:${COLORS[0]};margin-right:6px` }),
+        HB.el("b", { class: "display", style: "font-size:20px" }, "내 가게 "), G.turn === 0 ? HB.el("span", { class: "chip turn" }, "내 차례") : null),
+      HB.el("div", { class: "num" }, `🍕 ${me.pizzas.length}/${WIN_PIZZAS} · ${me.pos}번 칸`)),
+    HB.el("div", { class: "order" },
+      HB.el("div", { class: "label" }, "내 주문서"),
+      HB.el("div", { class: "oname" }, me.order.name),
+      HB.el("div", { class: "slots" }, me.order.need.map((t, i) => HB.el("div", { class: "slot " + (me.filled[i] ? "on" : "off") },
+        topIcon(t, 30), HB.el("span", {}, TOPS[t]), HB.el("small", { class: me.filled[i] ? "good" : "" }, me.filled[i] ? "✓ 있어요" : "필요해요"))))),
+    me.pizzas.length ? HB.el("div", { class: "made" }, me.pizzas.map((id) => HB.el("span", { class: "chip" }, "🍕 ", ORDERS[id].name))) : null,
+    HB.el("div", { class: "hand" }, me.hand.map((c, i) => {
+      const ok = pr && pr.type === "discard" ? true : legal.includes(i);
+      return HB.el("button", {
+        class: "pcard" + (choosing ? "" : " wait"), type: "button", "aria-pressed": String(UI.sel === i), disabled: !choosing || !ok,
+        "aria-label": `${c > 0 ? "더하기" : "빼기"} ${Math.abs(c)} 카드${ok ? "" : ", 판 밖이라 낼 수 없음"}`,
+        onclick: () => onCard(i),
+      }, HB.el("span", { class: "v " + (c > 0 ? "plus" : "minus") }, `${sgn(c)}${Math.abs(c)}`),
+        HB.el("small", {}, ok ? (c > 0 ? "더하기" : "빼기") : "판 밖!"));
+    })),
+    HB.el("div", { class: "prompt" }, ...[promptView()].flat(Infinity)));
+  if (pr && pr.type === "answer" && opts.mode === "type") { const inp = UI.meBox.querySelector(".ansin"); if (inp) inp.focus(); }
+}
+
+function onCard(i) {
+  const pr = UI.prompt;
+  if (!pr) return;
+  if (pr.type === "discard") return pr.res(i);
+  if (pr.type !== "card" || !pr.data.legal.includes(i)) return;
+  if (UI.sel === i) return pr.res(i);
+  UI.sel = i; render();
+}
+
+function topButtons(options, onPick, needList) {
+  return HB.el("div", { class: "row" }, options.map((t) => HB.el("button", {
+    class: "btn ghost small tbtn" + (needList.includes(t) ? " need" : ""), type: "button", onclick: () => onPick(t),
+  }, topIcon(t, 20), TOPS[t], needList.includes(t) ? HB.el("small", { class: "good" }, "필요!") : null, G.fridge && UI.prompt && UI.prompt.type === "fridge" ? HB.el("small", {}, `×${G.fridge[t]}`) : null)));
+}
+
+function promptView() {
+  const pr = UI.prompt, me = G.players[0];
+  if (!pr) return HB.el("p", { class: "hint" }, G.turn === 0 ? "잠깐만요…" : `${G.players[G.turn].name} 차례예요. 숫자판을 지켜봐요!`);
+  const d = pr.data;
+  switch (pr.type) {
+    case "card": {
+      if (UI.sel == null) return HB.el("p", { class: "q" }, "낼 카드를 고르세요. 테두리 칸이 카드로 갈 수 있는 곳이에요.");
+      const c = me.hand[UI.sel];
+      return [HB.el("div", { class: "expr" }, `${exprText(me.pos, c)} = ?`),
+        HB.el("div", { class: "row" }, HB.el("button", { class: "btn", type: "button", onclick: () => pr.res(UI.sel) }, "이 카드로 계산하기"))];
+    }
+    case "answer": {
+      const head = HB.el("div", { class: "expr" }, `${exprText(d.from, d.card)} = ?`);
+      if (pr.feedback) {
+        const f = pr.feedback;
+        return [HB.el("div", { class: "expr" }, `${exprText(d.from, d.card)} = `, HB.el("span", { class: "good" }, d.to)),
+          f.ok ? HB.el("p", { class: "q good", style: "text-align:center" }, "정답! 말이 움직여요")
+            : [HB.el("p", { class: "q bad", style: "text-align:center" }, `${f.ans}이(가) 아니라 ${d.to}이에요. 숫자판에서 함께 세어 봐요!`),
+              HB.el("p", { class: "hint", style: "text-align:center" }, tensHint(d.from, d.card)),
+              HB.el("div", { class: "row" }, HB.el("button", { class: "btn leaf", type: "button", onclick: () => pr.res(f.ans) }, "알겠어요"))]];
+      }
+      const answer = (v) => {
+        const ok = Number(v) === d.to;
+        pr.feedback = { ok, ans: Number(v) };
+        render();
+        if (ok) HB.sleep(800).then(() => pr.res(Number(v)));
+      };
+      if (opts.mode === "type") {
+        const inp = HB.el("input", { class: "ansin", type: "number", inputmode: "numeric", min: "1", max: "100", "aria-label": "계산 답",
+          onkeydown: (e) => { if (e.key === "Enter" && inp.value !== "") answer(inp.value); } });
+        return [head, HB.el("div", { class: "row" }, inp, HB.el("button", { class: "btn", type: "button", onclick: () => { if (inp.value !== "") answer(inp.value); } }, "확인"))];
+      }
+      return [head, HB.el("div", { class: "row" }, d.choices.map((v) => HB.el("button", { class: "btn ghost ans", type: "button", onclick: () => answer(v) }, v)))];
+    }
+    case "parity":
+      return [HB.el("p", { class: "q" }, "끝자리 7! 주사위 수가 홀수(1·3·5)일까요, 짝수(2·4·6)일까요?"),
+        HB.el("div", { class: "row" }, HB.el("button", { class: "btn", type: "button", onclick: () => pr.res("odd") }, "홀"),
+          HB.el("button", { class: "btn leaf", type: "button", onclick: () => pr.res("even") }, "짝"))];
+    case "topping":
+      return [HB.el("p", { class: "q" }, d.why === "dice" ? "맞혔어요! 원하는 토핑을 고르세요." : d.why === "emptyfridge" ? "냉장고가 비었어요. 원하는 토핑을 고르세요." : "주방장 선물! 원하는 토핑을 고르세요."),
+        topButtons(d.options, pr.res, needs(me))];
+    case "fridge":
+      return [HB.el("p", { class: "q" }, "냉장고에서 꺼낼 토핑을 고르세요."), topButtons(d.options, pr.res, needs(me))];
+    case "cat":
+      return [HB.el("p", { class: "q" }, "고양이 장난! 냉장고에 넣을 토핑 1개를 고르세요."), topButtons(d.options, pr.res, [])];
+    case "swapOrder":
+      return [HB.el("p", { class: "q" }, "주문서를 새로 뽑을까요? 맞는 토핑은 그대로, 남는 토핑은 냉장고로 가요."),
+        HB.el("div", { class: "row" }, HB.el("button", { class: "btn", type: "button", onclick: () => pr.res(true) }, "새로 뽑기"),
+          HB.el("button", { class: "btn ghost", type: "button", onclick: () => pr.res(false) }, "그대로 두기"))];
+    case "step":
+      return [HB.el("p", { class: "q" }, "한 칸 앞으로 갈까요, 뒤로 갈까요?"),
+        HB.el("div", { class: "row" }, d.options.map((s) => HB.el("button", { class: "btn" + (s < 0 ? " ghost" : ""), type: "button", onclick: () => pr.res(s) },
+          `${s > 0 ? "앞으로" : "뒤로"} → ${me.pos + s}`)))];
+    case "discard":
+      return HB.el("p", { class: "q" }, "어떤 카드도 1~100 안에 들어가지 않아요. 버릴 카드 1장을 누르세요.");
+    case "ok": {
+      const c = CHEF[d.key];
+      return [HB.el("div", { class: "chefc" }, icon("chef", 34), HB.el("div", {}, HB.el("b", {}, c.title), c.text)),
+        HB.el("div", { class: "row" }, HB.el("button", { class: "btn", type: "button", onclick: () => pr.res(true) }, "좋아요"))];
+    }
+  }
+  return null;
+}
+
+function tensHint(from, c) {
+  const a = Math.abs(c), t = Math.floor(a / 10) * 10, o = a % 10, s = c > 0 ? "+" : "−";
+  if (!t || !o) return `${from}에서 ${c > 0 ? "앞으로" : "뒤로"} ${a}칸!`;
+  const mid = from + Math.sign(c) * t;
+  return `먼저 ${t}만큼: ${from} ${s} ${t} = ${mid}, 그다음 ${o}만큼: ${mid} ${s} ${o} = ${from + c}`;
+}
+
+function renderFridge() {
+  const total = G.fridge.reduce((a, b) => a + b, 0);
+  put(UI.fridgeBox, HB.el("div", { class: "label" }, `냉장고 · 토핑 ${total}개`),
+    HB.el("div", { class: "fridge" }, TOPS.map((name, t) => HB.el("div", { class: G.fridge[t] ? "" : "zero", "aria-label": `${name} ${G.fridge[t]}개` },
+      topIcon(t, 22), HB.el("span", { class: "num" }, `×${G.fridge[t]}`)))));
+}
+
+function renderEvent() {
+  const ev = UI.last;
+  const kids = [HB.el("div", { class: "label" }, "방금 일어난 일")];
+  if (!ev) kids.push(HB.el("p", { class: "hint" }, "카드를 내면 여기에 소식이 나와요."));
+  else {
+    if (ev.type === "chef") kids.push(HB.el("div", { class: "chefc" }, icon("chef", 30), HB.el("div", {}, HB.el("b", {}, CHEF[ev.key].title), CHEF[ev.key].text)));
+    else if (ev.type === "dice") kids.push(HB.el("div", { class: "big" }, `🎲 ${"⚀⚁⚂⚃⚄⚅"[ev.die - 1]} ${ev.die}`));
+    else if (ev.t != null) kids.push(HB.el("div", { class: "big" }, topIcon(ev.t, 28)));
+    kids.push(HB.el("div", { class: "big" }, ev.text || ""));
+  }
+  put(UI.eventBox, kids);
+}
+
+// ───────────────────────── 결과
+function finish() {
+  const winner = G.winner != null ? G.players[G.winner] : null;
+  const ranked = G.players.map((P) => P).sort((a, b) => b.pizzas.length - a.pizzas.length || haves(b).length - haves(a).length);
+  const me = G.players[0];
+  UI.prompt = null;
+  put(app, HB.el("section", { class: "panel result" },
+    HB.el("div", { style: "font-size:56px;line-height:1" }, "🍕"),
+    HB.el("h2", {}, !winner ? "가게 문 닫을 시간!" : winner.bot ? `${winner.name} 승리!` : "내가 이겼어요!"),
+    winner ? HB.el("p", { class: "hint" }, `${winner.name}: 피자 ${WIN_PIZZAS}판 — ${winner.pizzas.map((id) => ORDERS[id].name).join(", ")}`) : null,
+    HB.el("p", {}, `내 계산 정답 ${me.right} / ${me.right + me.wrong}`),
+    HB.el("table", {}, HB.el("tr", {}, HB.el("th", {}, "순위"), HB.el("th", {}, "이름"), HB.el("th", {}, "피자"), HB.el("th", {}, "주문서 토핑")),
+      ranked.map((P, i) => HB.el("tr", {}, HB.el("td", {}, i + 1), HB.el("td", {}, P.name), HB.el("td", {}, `🍕 ${P.pizzas.length}`), HB.el("td", {}, `${haves(P).length}/3`)))),
+    HB.el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;justify-content:center" },
+      HB.el("button", { class: "btn", type: "button", onclick: start }, "한 판 더"),
+      HB.el("button", { class: "btn ghost", type: "button", onclick: renderSetup }, "설정 바꾸기"))), rulesBox());
+}
+
+document.getElementById("restart").addEventListener("click", renderSetup);
+renderSetup();
+</script>
+</body>
+</html>
