@@ -329,9 +329,6 @@ async function enter(c,name){
   history.replaceState(null,'',`?room=${c}${TEST?'&test':''}`);
   try{sessionStorage.setItem('blitz-live-room',c)}catch(e){}
 }
-/* 새로고침하거나 휴대폰이 페이지를 다시 열면, 같은 방에 같은 사람으로 바로 들어간다 */
-(()=>{let s=null;try{s=sessionStorage.getItem('blitz-live-room')}catch(e){}
-  if(q&&s===q&&$('myName').value.trim())$('join').click()})();
 $('leave').onclick=async()=>{if(net&&code)await net.set(`${code}/players/${net.uid}`,null);location.href=location.pathname+(TEST?'?test':'')};
 $('share').onclick=async()=>{const u=`${location.origin}${location.pathname}?room=${code}${TEST?'&test':''}`;try{await navigator.clipboard.writeText(u);$('share').textContent='복사했어요'}catch(e){$('share').textContent=u}setTimeout(()=>$('share').textContent='링크 복사',2500)};
 
@@ -481,6 +478,10 @@ addEventListener('keydown',e=>{if(e.key===' '&&canDraw()&&!e.target.matches('inp
 $('help').onclick=()=>$('rule').showModal();
 $('close').onclick=()=>$('rule').close();
 show();
+/* 새로고침하거나 휴대폰이 페이지를 다시 열면, 같은 방에 같은 사람으로 바로 들어간다.
+   모든 함수가 준비된 맨 끝에서 부른다 */
+(()=>{let s=null;try{s=sessionStorage.getItem('blitz-live-room')}catch(e){}
+  if(q&&s===q&&$('myName').value.trim())$('join').click()})();
 </script>
 </body>
 </html>
