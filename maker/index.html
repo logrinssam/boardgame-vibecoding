@@ -596,10 +596,10 @@ restore();build();
 
 /* ---------- 게임 갤러리 ---------- */
 const GAS=!!window.google?.script?.run;
-const ex=(title,type,target,people,extras,intro,id)=>({title,type,target,people,extras,intro,name:'예시',url:'https://logrinssam.github.io/boardgame-vibecoding/games/'+id+'/'});
+const ex=(title,type,target,people,extras,intro,id)=>({title,type,target,people,extras,intro,name:'예시',url:'https://logrinssam.github.io/boardgame-vibecoding/games/'+id+(id.includes('?')?'':'/')});
 let list=GAS?null:[
   ex('전통시장 한 바퀴','말판 퀴즈게임','시니어','2~4팀',['찬스 칸','팀전'],'시장 문제를 풀며 한 바퀴 도는 게임','market'),
-  ex('블리츠','블리츠','가족','3~6명',['특수 카드'],'같은 무늬가 나오면 먼저 외치는 단어 대결','blitz'),
+  ex('블리츠','블리츠','가족','3~6명',['특수 카드'],'공식 규칙(카드 60장)으로 하는 같은 무늬 단어 대결','blitz-official'),
   ex('스트림스 메트로','스트림스 메트로','가족','1명 이상',['특수 카드'],'노선도에 숫자를 길게 잇는 게임','streams-metro'),
   ex('주사위 분식집','주사위 족보 게임','어린이','1~4명',['역전 기회','효과음'],'주사위로 주문서를 완성하는 게임','dice-snack'),
   ex('속담 짝꿍','카드 짝 맞추기','어린이','2팀',['팀전'],'속담의 앞뒤를 찾아 짝을 맞추는 게임','proverb'),
@@ -607,7 +607,14 @@ let list=GAS?null:[
   ex('셈셈 눈썰매장','셈셈 눈썰매장','어린이','2~4명',['찬스 칸','특수 카드'],'속도를 나눈 몫만큼 달리는 나눗셈 썰매 경주','sled'),
   ex('블라인드 잭','블라인드 잭','성인','2팀',['팀전'],'숫자 퀴즈를 모아 21에 가까이 가는 게임','blind-jack'),
   ex('컬러로','컬러로','성인','2명',[],'화살표를 따라 같은 색 타일을 높이 쌓는 게임','coloro'),
-  ex('하노이의 탑','하노이의 탑','가족','1명',[],'링을 다른 기둥으로 모두 옮기는 퍼즐','hanoi')
+  ex('하노이의 탑','하노이의 탑','가족','1명',[],'링을 다른 기둥으로 모두 옮기는 퍼즐','hanoi'),
+  ex('하노이의 탑 랭킹 도전','하노이의 탑','가족','다 같이',[],'링 5개를 적은 횟수, 빠른 시간으로 겨뤄요','hanoi/?rank'),
+  ex('블리츠 함께하기','블리츠','가족','3~6명',['특수 카드'],'방 코드로 모여 각자 휴대폰으로 단어를 써서 겨뤄요','blitz-live'),
+  ex('이름 뽑기','직접 정하기','어린이','다 같이',[],'이름을 적고 누르면 한 명을 뽑아요','draw'),
+  ex('주사위 굴리기','직접 정하기','어린이','1명 이상',[],'주사위 1~3개를 굴려 합계를 봐요','dice'),
+  ex('셈셈 스피드 사칙연산','직접 정하기','어린이','2~6명',[],'기호와 같은 색 숫자 두 개를 찾아 빨리 계산해요','speed'),
+  ex('셈셈 피자가게','직접 정하기','어린이','2~4명',[],'덧셈·뺄셈으로 100칸 판을 돌며 피자 토핑을 모아요','pizza'),
+  ex('고피쉬!','직접 정하기','어린이','2~5명',[],'"○○ 있어?" 물어보며 짝을 모아 별을 얻어요','gofish')
 ];
 let asked=0,mine=[];
 const safeUrl=u=>{try{const x=new URL(String(u).trim());return x.protocol==='https:'?x:null}catch(e){return null}};
