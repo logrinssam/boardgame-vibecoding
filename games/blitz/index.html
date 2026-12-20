@@ -28,6 +28,7 @@ button[aria-pressed=true]{background:#fff;color:#2c0a35}
 .in{max-width:1280px;margin:auto;padding:14px 24px 28px}
 header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 header h1{font-size:34px;margin-right:auto}
+header a.live{min-height:48px;padding:8px 20px;border-radius:12px;background:var(--sun);color:#2c0a35;font-weight:700;text-decoration:none;display:inline-grid;place-items:center}
 #set{display:grid;gap:20px;max-width:880px;margin:10px auto;background:var(--deep);border-radius:24px;padding:28px 32px}
 #set h2{font-size:24px;margin-bottom:10px}
 #set button:not(.go){background:#5d2a6b}
@@ -101,7 +102,7 @@ header h1{font-size:27px;width:100%}
 </head>
 <body>
 <div class="in">
-<header><h1>온라인 블리츠</h1><button type="button" id="undo" hidden>되돌리기</button><button type="button" id="again" hidden>새 게임</button><button type="button" id="make">만드는 프롬프트</button><button type="button" id="help">규칙</button></header>
+<header><h1>온라인 블리츠</h1><button type="button" id="undo" hidden>되돌리기</button><button type="button" id="again" hidden>새 게임</button><a class="live" href="../blitz-live/">각자 폰으로</a><button type="button" id="make">만드는 프롬프트</button><button type="button" id="help">규칙</button></header>
 
 <section id="set">
   <div><h2>몇 명이 할까요?</h2><div class="ch" id="num"></div></div>
