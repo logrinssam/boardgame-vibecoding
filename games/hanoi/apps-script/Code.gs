@@ -23,13 +23,14 @@ function sheet_() {
 
 /* 한 사람마다 가장 좋은 기록 하나. 적은 횟수가 먼저, 같으면 더 빨리 끝낸 사람(같으면 먼저 올린 사람) */
 function list_() {
-  const rows = sheet_().getDataRange().getValues().slice(1);
+  const range = sheet_().getDataRange(), rows = range.getValues().slice(1), shown = range.getDisplayValues().slice(1);
   const best = {};
-  rows.forEach(([at, nick, name, m, t, id]) => {
+  rows.forEach(([at, nick, name, m, t, id], i) => {
     nick = String(nick).trim(); id = String(id || nick); m = Number(m); t = Number(t);
     if (!nick || !(m > 0) || !(at instanceof Date)) return;
-    /* 이름은 랭킹에 내보내지 않는다. 시각은 시트 칸에 보이는 그대로 보낸다(스크립트와 시트의 시간대가 달라도 어긋나지 않게) */
-    const r = { id, nick, m, t, at: at.toISOString(), time: Utilities.formatDate(at, Session.getScriptTimeZone(), 'HH:mm:ss') }, b = best[id];
+    /* 이름은 랭킹에 내보내지 않는다. 완성 시각은 시트 칸에 보이는 글자 그대로 보낸다(시간대가 달라도 시트와 같게) */
+    const hms = (String(shown[i][0]).match(/\d{1,2}:\d{2}(:\d{2})?/) || [''])[0];
+    const r = { id, nick, m, t, at: at.toISOString(), time: hms }, b = best[id];
     if (!b || m < b.m || (m === b.m && (t < b.t || (t === b.t && r.at < b.at)))) best[id] = r;
   });
   return Object.values(best)
@@ -86,6 +87,8 @@ function submitRecord(d) {
     if (r > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 200);
     /* 수식으로 읽히지 않게 글자 앞에 ' */
     sh.getRange(r, 1, 1, 6).setValues([[new Date(), "'" + nick, "'" + name, d.log.length, Math.round(t / 100) / 10, "'" + id]]);
+    /* 시트에서도 날짜와 시각이 함께 보이게 */
+    sh.getRange(r, 1).setNumberFormat('yyyy. mm. dd hh:mm:ss');
     SpreadsheetApp.flush();
     p.setProperty('next', JSON.stringify({ r: r + 1, at: Date.now() }));
   } finally { lock.releaseLock(); }
