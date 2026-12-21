@@ -350,7 +350,7 @@ function render(list,err){
     const who=document.createElement('span');who.className='who';who.textContent=r.nick;
     const mv=document.createElement('span');mv.className='mv';mv.textContent=r.m+'번';
     if(r.m===31){const b=document.createElement('span');b.className='perfect';b.textContent='최소';mv.append(b)}
-    const sm=document.createElement('span');sm.className='sm';sm.textContent=`${(+r.t).toFixed(1)}초 · ${hm(r.at)}에 완성`;
+    const sm=document.createElement('span');sm.className='sm';sm.textContent=`${(+r.t).toFixed(1)}초 · ${r.time||hm(r.at)}에 완성`;
     li.append(no,who,mv,sm);ol.append(li);
   });
 }

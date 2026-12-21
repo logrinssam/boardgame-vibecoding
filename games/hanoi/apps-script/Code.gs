@@ -28,8 +28,8 @@ function list_() {
   rows.forEach(([at, nick, name, m, t, id]) => {
     nick = String(nick).trim(); id = String(id || nick); m = Number(m); t = Number(t);
     if (!nick || !(m > 0) || !(at instanceof Date)) return;
-    /* 이름은 랭킹에 내보내지 않는다 */
-    const r = { id, nick, m, t, at: at.toISOString() }, b = best[id];
+    /* 이름은 랭킹에 내보내지 않는다. 시각은 시트 칸에 보이는 그대로 보낸다(스크립트와 시트의 시간대가 달라도 어긋나지 않게) */
+    const r = { id, nick, m, t, at: at.toISOString(), time: Utilities.formatDate(at, Session.getScriptTimeZone(), 'HH:mm:ss') }, b = best[id];
     if (!b || m < b.m || (m === b.m && (t < b.t || (t === b.t && r.at < b.at)))) best[id] = r;
   });
   return Object.values(best)
