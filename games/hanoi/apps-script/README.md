@@ -2,6 +2,10 @@
 
 구글 시트 하나에 `Code.gs`, `Index.html` 두 파일만 넣으면 랭킹 게임이 생겨요. GitHub나 다른 주소를 고칠 필요가 없어요.
 
+**가장 쉬운 방법:** 코드가 들어 있는 시트의 사본을 만들고(https://docs.google.com/spreadsheets/d/10Ddnnhhr9tGPjATrxOafM3WObxlNN3lyZPFE9HOSzbk/copy) 4~5번만 하면 돼요.
+
+직접 넣으려면:
+
 1. 새 구글 시트 → 확장 프로그램 → Apps Script
 2. `Code.gs` 내용을 지우고 이 폴더의 `Code.gs`를 붙여 넣기
 3. 파일 옆 ＋ → HTML → 이름 `Index` → 이 폴더의 `Index.html`을 붙여 넣고 저장
