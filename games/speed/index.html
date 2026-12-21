@@ -704,14 +704,14 @@ function renderSetup() {
   document.getElementById("restart").hidden = true;
   const playBox = HB.el("div", { class: "choice" });
   const area = HB.el("div", { style: "display:grid;gap:14px" });
-  const fill = () => area.replaceChildren(...(opts.play === "class" ? classPanels() : cpuPanels()));
+  const fill = () => area.replaceChildren(...cpuPanels());
   HB.choice(playBox, [
     { value: "cpu", label: "컴퓨터와 하기", hint: "이 화면에서 컴퓨터와 겨뤄요" },
     { value: "class", label: "교실에서 함께", hint: "선생님 화면 + 학생 휴대폰" },
   ], opts.play, (v) => { opts.play = v; fill(); });
   fill();
   app.replaceChildren(HB.el("section", { class: "setup" },
-    HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "어떻게 할까요?"), playBox), area));
+    area));
 }
 
 function classPanels() {
@@ -780,13 +780,7 @@ function rulesBox() {
       HB.el("li", {}, "소리 내어 외치는 대신 보기 4개 중 하나를 누르거나, 숫자를 직접 쳐서 Enter 로 답해요."),
       HB.el("li", {}, "쉬운 모드에서는 + 와 − 카드만 써요."),
       HB.el("li", {}, "카드 수를 20장이나 40장으로 줄여 짧게 할 수 있어요."),
-      HB.el("li", {}, "색마다 모양이 정해져 있어요. 색을 구별하기 어렵다면 연산 기호와 같은 모양의 숫자 두 개를 찾으면 돼요.")),
-    HB.el("p", { class: "note" }, "교실에서 함께 하는 법:"),
-    HB.el("ol", { class: "note" },
-      HB.el("li", {}, "선생님이 '교실에서 함께 → 선생님: 방 만들기'를 눌러 TV나 전자칠판에 방 코드를 띄워요."),
-      HB.el("li", {}, "학생은 휴대폰으로 같은 주소에 들어와 '학생: 들어가기'에서 이름과 방 코드 5자리를 넣어요."),
-      HB.el("li", {}, "모두 들어오면 선생님이 '시작하기'를 눌러요. 카드는 선생님 화면에 크게 나와요."),
-      HB.el("li", {}, "휴대폰에서 보기를 누르거나 숫자를 쳐서 답해요. 가장 먼저 맞힌 사람이 카드를 가져가고, 틀리면 그 카드에서는 쉬어요.")));
+      HB.el("li", {}, "색마다 모양이 정해져 있어요. 색을 구별하기 어렵다면 연산 기호와 같은 모양의 숫자 두 개를 찾으면 돼요.")));
 }
 
 // ───────────────────────── 게임 진행
@@ -1432,19 +1426,8 @@ document.getElementById("restart").addEventListener("click", async (e) => {
   }
   renderSetup();
 });
-async function boot() {
-  const sv = Room.saved(ROOT), code = (QS.get("room") || "").replace(/\D/g, "");
-  if (sv && code && sv.c === code) {
-    try {
-      if (sv.role === "host") return await hostResume(code);
-      if (await Room.join(ROOT, code, savedName() || "학생")) { if (Room.role === "host") return await hostResume(code); return studentAttach(); }
-    } catch (e) { console.error(e); }
-    Room.forget(); Room.code = "";
-  }
-  if (code) { opts.play = "class"; return renderEnter(); }
-  renderSetup();
-}
-boot();
+history.replaceState(null, "", location.pathname);
+renderSetup();
 </script>
 </body>
 </html>
