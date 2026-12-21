@@ -1021,7 +1021,7 @@ function setBodyMode() {
 // ───────────────────────── 설정 화면
 const START_CHOICES = [{ value: false, label: "50칸에서 출발", hint: "공식 규칙" }, { value: true, label: "쉬운 판: 1칸에서 출발", hint: "어린 친구용, 첫 손패에 + 카드 보장" }];
 function renderSetup() {
-  gameId++; G = null; UI.prompt = null; MODE = "local"; ME = 0; setBodyMode();
+  gameId++; G = null; UI.prompt = null; MODE = "local"; ME = 0; setBodyMode(); setup.play = "cpu";
   document.getElementById("restart").hidden = true;
   const playBox = HB.el("div", { class: "choice" });
   HB.choice(playBox, [{ value: "cpu", label: "컴퓨터와 하기", hint: "이 화면에서 컴퓨터와 겨뤄요" }, { value: "class", label: "교실에서 함께", hint: "선생님 큰 화면 + 학생 휴대폰" }],
@@ -1029,7 +1029,7 @@ function renderSetup() {
   const head = HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "어떻게 할까요?"), playBox);
   if (setup.play === "class") {
     const msg = HB.el("p", { class: "warn", role: "alert" });
-    put(app, HB.el("section", { class: "setup" }, head,
+    put(app, HB.el("section", { class: "setup" },
       HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "교실에서 함께 하는 법"), classHowTo(),
         HB.el("div", { class: "row2" },
           HB.el("button", { class: "btn", type: "button", onclick: (e) => teacherCreate(e.currentTarget, msg) }, "선생님: 방 만들기"),
@@ -1043,7 +1043,7 @@ function renderSetup() {
   HB.choice(startBox, START_CHOICES, opts.easy, (v) => (opts.easy = v));
   HB.choice(botBox, [1, 2, 3].map((n) => ({ value: n, label: `${n + 1}인`, hint: `컴퓨터 ${n}명` })), opts.bots, (v) => (opts.bots = v));
   HB.choice(modeBox, [{ value: "pick", label: "답 고르기", hint: "보기 3개 중에서 골라요" }, { value: "type", label: "답 쓰기", hint: "숫자를 직접 써요 (도전!)" }], opts.mode, (v) => (opts.mode = v));
-  put(app, HB.el("section", { class: "setup" }, head,
+  put(app, HB.el("section", { class: "setup" },
     HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "인원"), botBox),
     HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "출발 칸"), startBox),
     HB.el("div", { class: "panel" }, HB.el("div", { class: "label" }, "계산 답하기"), modeBox),
@@ -1083,18 +1083,13 @@ function rulesBox() {
     HB.el("p", { class: "note" }, "교실에서 해 볼 만한 다른 방법 (공식 변형, 이 화면에는 없어요)"),
     HB.el("ul", { class: "note" },
       HB.el("li", {}, "더하기만: 더하기 카드만 쓰고 1번 칸에서 출발해요. 100을 넘으면 1번 칸부터 이어서 세요."),
-      HB.el("li", {}, "빼기만: 빼기 카드만 쓰고 100번 칸에서 출발해요.")),
-    HB.el("p", { class: "note" }, "교실에서 함께 하는 법"),
-    HB.el("ul", { class: "note" },
-      HB.el("li", {}, "선생님이 방을 만들고 → 학생이 휴대폰에서 방 코드를 넣고 → 선생님이 시작하기를 눌러요."),
-      HB.el("li", {}, "먼저 들어온 4명까지 자리에 앉고, 더 들어온 학생은 구경해요. 다른 모둠은 새 탭에서 방을 하나 더 열면 돼요."),
-      HB.el("li", {}, "휴대폰 연결이 끊긴 채로 20초가 지나면 컴퓨터가 대신 진행해요. 다시 들어오면 이어서 직접 해요.")));
+      HB.el("li", {}, "빼기만: 빼기 카드만 쓰고 100번 칸에서 출발해요.")));
 }
 
 // ───────────────────────── 게임 진행 (컴퓨터와 하기)
 function start() {
   const myId = ++gameId;
-  MODE = "local"; ME = 0; setBodyMode();
+  MODE = "local"; ME = 0; setBodyMode(); setup.play = "cpu";
   const names = ["나", ...HB.shuffle([...HB.BOT_NAMES]).slice(0, opts.bots)];
   G = newGame(names, Math.random, { easy: opts.easy });
   G.players.forEach((P, i) => { P.bot = i > 0; P.say = ""; });
@@ -1756,22 +1751,8 @@ async function onRestart(e) {
 
 document.getElementById("restart").addEventListener("click", onRestart);
 
-// 처음 열 때: 같은 탭에서 들어갔던 방이면 같은 역할로 다시 들어가요. ?room=만 있으면 학생 들어가기 화면을 엽니다.
-(() => {
-  const q = new URLSearchParams(location.search).get("room");
-  const s = Room.saved(ROOT);
-  if (q && s && s.c === q) {
-    if (s.role === "host") return hostResume(q);
-    const nm = loadName();
-    if (nm) {
-      put(app, HB.el("section", { class: "panel result" }, HB.el("h2", {}, "방에 다시 들어가고 있어요…")));
-      studentJoin(q, nm).then((err) => { if (err) renderJoin(q, err); });
-      return;
-    }
-  }
-  if (q) { setup.play = "class"; return renderJoin(q.replace(/\D/g, "").slice(0, 5)); }
-  renderSetup();
-})();
+history.replaceState(null, "", location.pathname);
+renderSetup();
 </script>
 </body>
 </html>
